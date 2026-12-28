@@ -1,0 +1,27 @@
+# зависимости и сборка
+node_modules/
+dist/
+data/
+*.log
+*.tsbuildinfo
+
+# секреты и личные настройки
+.env
+.env.*
+!.env.example
+
+# папки ИИ-помощников
+.agent/
+.agents/
+.claude/
+.codex/
+.cursor/
+.gemini/
+.impeccable/
+
+# редакторы и система
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini

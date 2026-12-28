@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3100:3000" # http://localhost:3100 — для тебя; 3000 оставлен для npm run dev
+
+  # Бесплатный туннель Cloudflare: даёт https-ссылку для друзей без проброса портов.
+  # Ссылка случайная и меняется при каждом перезапуске туннеля.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://app:3000
+    depends_on:
+      - app
