@@ -44,7 +44,7 @@ class Mesh {
   private live = new Set<string>();
   private large = new Set<string>();
   private frames = new Map<string, { at: number; data: ArrayBuffer }>();
-  private painters = new Map<string, (data: ArrayBuffer) => void>();
+  private painters = new Map<string, Set<(data: ArrayBuffer) => void>>(); // одну камеру могут рисовать сразу в двух местах
   // отправка своих кадров через сервер
   private wanted = false;
   private source: HTMLVideoElement | null = null;
@@ -63,7 +63,7 @@ class Mesh {
       ack?.();
       const fresh = this.relayed(m.from);
       this.frames.set(m.from, { at: Date.now(), data: m.data });
-      this.painters.get(m.from)?.(m.data);
+      this.painters.get(m.from)?.forEach((fn) => fn(m.data));
       if (!fresh) this.notify();
     });
     // новое соединение с сервером: он забыл, кому нужны кадры
@@ -82,10 +82,11 @@ class Mesh {
   /** Идут ли кадры этого игрока через сервер */
   relayed(id: string) { return Date.now() - (this.frames.get(id)?.at ?? 0) < STALE; }
   onFrame(id: string, fn: (data: ArrayBuffer) => void) {
-    this.painters.set(id, fn);
+    const all = this.painters.get(id) ?? new Set();
+    this.painters.set(id, all.add(fn));
     const last = this.frames.get(id);
     if (last) fn(last.data);
-    return () => { if (this.painters.get(id) === fn) this.painters.delete(id); };
+    return () => { all.delete(fn); };
   }
 
   /** Раз в секунду: идёт ли прямое видео, и не пора ли просить кадры через сервер */

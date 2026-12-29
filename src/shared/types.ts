@@ -49,6 +49,10 @@ export interface SeatView {
   revealIdx: number | null;
   /** карта, которую Поли-тян открыла всем за взятку */
   leakIdx: number | null;
+  /** комбинация на вскрытии: 0 — старшая карта … 8 — стрит-флеш, 9 — роял-флеш */
+  handRank: number | null;
+  /** карты этой комбинации для врезки; пусто, если рука слабее сета */
+  comboCards: Card[];
   showCards: boolean;
   lossStreak: number;
   debt: number;
@@ -74,6 +78,8 @@ export interface MyView {
   /** можно ли сейчас дать взятку дилеру (раз за раздачу) и почём */
   canBribe: boolean;
   bribeCost: number;
+  /** как ко мне относится Поли-тян */
+  mood: Mood;
   /** что Поли-тян нашептала в этой раздаче; правда ли это, клиент не знает */
   whisper: { playerId: string; card: Card } | null;
 }
@@ -106,6 +112,17 @@ export interface ResultsView { id: number; awards: Award[] }
 /** Взятка дилеру: процент банка, но не меньше минимума. До флопа не берёт, а чем ближе к концу раздачи, тем подсказка ценнее */
 export const BRIBE_PERCENT: Partial<Record<Phase, number>> = { flop: 20, turn: 35, river: 50 };
 export const BRIBE_MIN = 200;
+
+/** Отношение Поли-тян к игроку: от «бесит» до «дере-дере» */
+export type Mood = -2 | -1 | 0 | 1 | 2;
+
+/** Врезка на олл-ин: сервер на это время придерживает следующие карты */
+export const CUTIN_MS = 1500;
+export const CUTIN_QUEUE = 4; // сколько врезок подряд показываем, остальные пропускаем
+/** Врезка с комбинацией на вскрытии: чем сильнее рука, тем дольше. Слабее сета — без врезки. Ключ — handRank */
+export const COMBO_MS: Record<number, number> = { 3: 3100, 4: 3300, 5: 3300, 6: 3500, 7: 3800, 8: 4000, 9: 4600 };
+/** Сначала видно, как открылись карты, и только потом врезка */
+export const COMBO_LEAD_MS = 600;
 
 export const TRACK_COST = 1000;
 export const TRACK_MAX_SEC = 180;

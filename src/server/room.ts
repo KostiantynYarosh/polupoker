@@ -1,13 +1,14 @@
 import {
-  BRIBE_MIN, BRIBE_PERCENT, DEBT_PERCENT, DEFAULT_SETTINGS, GAMBLE_BACK, MAX_SEATS, TRACK_COST, TRACK_MAX_SEC, TRACK_QUEUE,
-  type ActionMsg, type Award, type Card, type GambleView, type JokerColor, type LogEntry, type Phase, type ResultsView, type SeatView,
+  BRIBE_MIN, BRIBE_PERCENT, COMBO_LEAD_MS, COMBO_MS, CUTIN_MS, CUTIN_QUEUE, DEBT_PERCENT, DEFAULT_SETTINGS, GAMBLE_BACK, MAX_SEATS, TRACK_COST, TRACK_MAX_SEC, TRACK_QUEUE,
+  type ActionMsg, type Award, type Card, type GambleView, type JokerColor, type LogEntry, type Mood, type Phase, type ResultsView, type SeatView,
   type Settings, type TableView, type TrackView,
 } from '../shared/types';
 import { cardName } from '../shared/cards';
 import { BOT_CHARACTER, DEALER_NAME } from '../shared/characters';
 import { newDeck, rankOf } from './cards';
-import { bestHand, compareScores, roughStrength, type HandResult } from './evaluator';
-import { dealerLine, type DealerEvent } from './dealer';
+import { bestHand, comboCards, compareScores, roughStrength, type HandResult } from './evaluator';
+import { dealerLine, moodLine, type DealerEvent } from './dealer';
+import { DEALS, DEBTOR_LIE, FEELINGS, GREED, MOOD_LIMIT, moodOf, type Feeling } from './mood';
 
 type Timer = ReturnType<typeof setTimeout>;
 
@@ -45,6 +46,9 @@ interface Seat {
 /** Что человек натворил за вечер. Переживает и выход из-за стола, и «начать заново» */
 interface Tally { name: string; character: string; hands: number; net: number; bluffs: number; bestBluff: number; borrowed: number; gifted: number; bribes: number; bribed: number }
 
+/** Как Поли-тян относится к человеку. got — сколько очков за что уже набежало в раздаче hand */
+interface Heart { score: number; mood: Mood; hand: number; got: Partial<Record<Feeling, number>>; stingy: number }
+
 export interface RoomHooks {
   onChange(): void;
   onLog(entry: LogEntry): void;
@@ -53,9 +57,6 @@ export interface RoomHooks {
 const BETTING: ReadonlySet<Phase> = new Set(['preflop', 'flop', 'turn', 'river']);
 const NEXT_STREET: Partial<Record<Phase, Phase>> = { preflop: 'flop', flop: 'turn', turn: 'river' };
 const LUCKY_NAME = 'быбыб';
-const BRIBE_LIE = 0.3; // как часто Поли-тян врёт за взятку
-const BRIBE_LIE_DEBTOR = 0.5; // должникам чаще
-const BRIBE_CAUGHT = 0.1; // как часто сдаёт: называет сумму и открывает всем карту того, кто платил
 const BOT_NAMES = ['Бака-бот', 'Нэко-бот', 'Сэмпай-бот', 'Тян-3000', 'Рыбка-бот', 'Сугой-бот', 'Кавай-бот'];
 
 /** Состояние игрока на начало раздачи; карты (hole) каждому нужен свой массив */
@@ -98,6 +99,9 @@ export class Room {
   /** кто кого и какую карту купил в этой раздаче */
   private whispers = new Map<string, { playerId: string; card: Card }>();
   private tallies = new Map<string, Tally>();
+  private hearts = new Map<string, Heart>();
+  private lookUntil = 0; // до какого времени стол рассматривает, чем кончилась раздача
+  private cutUntil = 0; // до какого времени на экранах идут врезки
   private results: ResultsView | null = null;
   private resultsId = 0;
   private track: (TrackView & { measured?: boolean; refund?: boolean }) | null = null;
@@ -296,6 +300,7 @@ export class Room {
       else if (s) Object.assign(s, FRESH, { hole: [], stack: this.settings.startingStack, debt: 0, lossStreak: 0 });
     });
     this.ledger.clear();
+    this.hearts.clear();
     for (const t of [this.track, ...this.queue]) if (t) t.refund = false;
     this.ensureHost();
     this.dealer('restart', { amount: this.settings.startingStack });
@@ -528,7 +533,7 @@ export class Room {
     this.timer = this.later(turnMs, () => this.onTimeout(hand, i));
     const s = this.seats[i]!;
     if (s.isBot) {
-      this.botTimer = this.later(700 + Math.random() * 1500, () => this.botAct(hand, i));
+      this.botTimer = this.later(700 + Math.random() * 1500 + this.cutLeft(), () => this.botAct(hand, i));
     }
     this.changed();
   }
@@ -548,7 +553,7 @@ export class Room {
     const toCall = this.currentBet - s.bet;
     // авто-колл спасает забывчивых, но не ставит за них больше половины фишек и не играет за тех, кто пропал со связи
     const call = toCall > 0 && s.autoCall && s.connected && toCall * 2 <= s.stack;
-    this.dealer(call ? 'autoCall' : 'timeout', { name: s.name });
+    this.dealer(call ? 'autoCall' : 'timeout', { name: s.name }, s);
     this.applyAction(i, { type: toCall <= 0 ? 'check' : call ? 'call' : 'fold' });
   }
 
@@ -575,6 +580,7 @@ export class Room {
         if (toCall <= 0) { s.lastAction = 'Чек'; break; }
         this.put(s, Math.min(toCall, s.stack));
         s.lastAction = s.allIn ? 'Олл-ин' : 'Колл';
+        if (s.allIn) this.cutIn();
         break;
       case 'raise': {
         const to = Math.floor(Number(msg.amount));
@@ -605,7 +611,8 @@ export class Room {
           }
         }
         s.lastAction = 'Олл-ин';
-        this.dealer('allIn', { name: s.name });
+        this.cutIn();
+        this.dealer('allIn', { name: s.name }, s);
         break;
       }
       default:
@@ -614,6 +621,27 @@ export class Room {
     s.acted = true;
     s.answered = this.currentBet;
     this.promptFrom(i);
+  }
+
+  /** На экранах пошла врезка «олл-ин»: карты, боты и новая раздача её дождутся */
+  private cutIn() {
+    this.cutUntil = Date.now() + Math.min(this.cutLeft() + CUTIN_MS, CUTIN_MS * CUTIN_QUEUE);
+  }
+
+  /** Врезка с комбинацией победителя: время на рассматривание и на «Красное-чёрное» пойдёт после неё */
+  private cutCombo() {
+    const top = Math.max(-1, ...this.seats.map((s, i) => (s && s.won > 0 ? this.handRank(i) ?? -1 : -1)));
+    if (COMBO_MS[top]) this.cutUntil = Date.now() + this.cutLeft() + COMBO_LEAD_MS + COMBO_MS[top];
+  }
+
+  /** 0 — старшая карта … 8 — стрит-флеш, 9 — роял-флеш */
+  private handRank(i: number): number | null {
+    const h = this.hands.get(i);
+    return h ? (h.category === 8 && h.score[1] === 14 ? 9 : h.category) : null;
+  }
+
+  private cutLeft() {
+    return Math.max(0, this.cutUntil - Date.now());
   }
 
   private put(s: Seat, amount: number) {
@@ -638,7 +666,7 @@ export class Room {
     if (!next) return this.showdown();
     this.changed();
     const hand = this.handNo;
-    this.timer = this.later(runout ? 1600 : 700, () => {
+    this.timer = this.later((runout ? 1600 : 700) + this.cutLeft(), () => {
       this.timer = null;
       if (this.handNo !== hand) return;
       const n = next === 'flop' ? 3 : 1;
@@ -671,7 +699,7 @@ export class Room {
       t.bluffs++;
       t.bestBluff = Math.max(t.bestBluff, total);
     }
-    this.dealer('winFold', { name: w.name, amount: total });
+    this.dealer('winFold', { name: w.name, amount: total }, w);
     this.finishHand(false);
   }
 
@@ -735,7 +763,7 @@ export class Room {
 
     this.seats.forEach((s, i) => {
       if (s && s.won > 0 && this.hands.has(i)) {
-        this.dealer('winShowdown', { name: s.name, amount: s.won, hand: this.hands.get(i)!.name });
+        this.dealer('winShowdown', { name: s.name, amount: s.won, hand: this.hands.get(i)!.name }, s);
       }
     });
 
@@ -793,8 +821,9 @@ export class Room {
         if (s.lossStreak === 3) this.dealer('tilt', { name: s.name });
       }
       if (s.stack === 0) {
-        this.dealer('bust', { name: s.name });
+        this.dealer('bust', { name: s.name }, s);
       }
+      if (!s.isBot && ++this.heart(s).stingy >= GREED.hands && s.stack >= this.settings.startingStack * GREED.stacks) this.feel(s, 'greed');
     }
 
     // победитель один: можно рискнуть всем выигрышем
@@ -805,8 +834,10 @@ export class Room {
     }
 
     this.changed();
-    const look = wasShowdown ? 6500 : 3500; // успеть рассмотреть, чем кончилось
-    this.nextHandIn(this.gamble ? Math.max(look, this.settings.gambleOffer * 1000) : look);
+    if (wasShowdown) this.cutCombo();
+    const look = (wasShowdown ? 6500 : 3500) + this.cutLeft(); // успеть рассмотреть, чем кончилось
+    this.lookUntil = Date.now() + look;
+    this.nextHandIn(this.gamble ? Math.max(look, this.settings.gambleOffer * 1000 + this.cutLeft()) : look);
   }
 
   private nextHandIn(ms: number) {
@@ -824,8 +855,8 @@ export class Room {
     return this.seats.reduce((sum, s) => sum + (s?.totalBet ?? 0), 0);
   }
 
-  private bribeCost() {
-    return Math.max(BRIBE_MIN, Math.round((this.pot() * (BRIBE_PERCENT[this.phase] ?? 0)) / 100));
+  private bribeCost(s: Seat) {
+    return Math.round(Math.max(BRIBE_MIN, (this.pot() * (BRIBE_PERCENT[this.phase] ?? 0)) / 100) * DEALS[this.moodFor(s)].price);
   }
 
   /** Видит ли эту карту игрока весь стол */
@@ -843,11 +874,12 @@ export class Room {
     if (this.whispers.has(playerId)) throw new UserError('Одна взятка за раздачу, не наглей');
     const hidden = target && target !== s && this.isLive(target) ? target.hole.filter((_, i) => !this.isOpen(target, i)) : [];
     if (!target || !hidden.length) throw new UserError('Про этого игрока шептать нечего');
-    const cost = this.bribeCost();
+    const cost = this.bribeCost(s);
+    const deal = DEALS[this.moodFor(s)];
     if (s.stack <= cost) throw new UserError(`Поли-тян берёт ${cost}, и хотя бы 1 фишка должна остаться`);
 
     let card = hidden[Math.floor(Math.random() * hidden.length)];
-    if (Math.random() < (s.debt > 0 ? BRIBE_LIE_DEBTOR : BRIBE_LIE)) {
+    if (Math.random() < deal.lie + (s.debt > 0 ? DEBTOR_LIE : 0)) {
       // враньё не должно быть видно сразу: берём карту, которой он сейчас не видит ни у себя, ни на столе, ни у других
       const seen = new Set<Card>([...s.hole, ...target.hole, ...this.board]);
       for (const o of this.seats) if (o?.inHand) o.hole.forEach((c, i) => { if (this.isOpen(o, i)) seen.add(c); });
@@ -859,11 +891,39 @@ export class Room {
     t.bribes++;
     t.bribed += cost;
     const mine = [0, 1].filter((i) => !this.isOpen(s, i));
-    if (mine.length && Math.random() < BRIBE_CAUGHT) {
+    if (mine.length && Math.random() < deal.caught) {
       s.leakIdx = mine[Math.floor(Math.random() * mine.length)];
-      this.dealer('bribeCaught', { name: s.name, amount: cost, card: cardName(s.hole[s.leakIdx]) });
+      this.dealer('bribeCaught', { name: s.name, amount: cost, card: cardName(s.hole[s.leakIdx]) }, s);
     }
+    this.feel(s, 'bribe');
     this.changed();
+  }
+
+  // ───────────────────────── симпатия Поли-тян ─────────────────────────
+
+  private heart(s: Seat): Heart {
+    let h = this.hearts.get(s.playerId);
+    if (!h) this.hearts.set(s.playerId, (h = { score: 0, mood: 0, hand: 0, got: {}, stingy: 0 }));
+    return h;
+  }
+
+  private moodFor(s: Seat): Mood {
+    return this.hearts.get(s.playerId)?.mood ?? 0;
+  }
+
+  /** Отношение сдвинулось; за раздачу по одной причине не больше, чем в FEELINGS */
+  private feel(s: Seat, why: Feeling, points = Math.abs(FEELINGS[why])) {
+    if (s.isBot) return;
+    const h = this.heart(s);
+    if (h.hand !== this.handNo) { h.hand = this.handNo; h.got = {}; }
+    const got = h.got[why] ?? 0;
+    const add = Math.min(points, Math.abs(FEELINGS[why]) - got);
+    h.got[why] = got + add;
+    if (why === 'gift' || why === 'track' || why === 'bribe') h.stingy = 0;
+    h.score = Math.max(-MOOD_LIMIT, Math.min(MOOD_LIMIT, h.score + Math.sign(FEELINGS[why]) * add));
+    const was = h.mood;
+    h.mood = moodOf(h.score, was);
+    if (h.mood !== was) this.pushLog({ kind: 'dealer', author: DEALER_NAME, text: moodLine(was, h.mood, s.name, why === 'greed') });
   }
 
   // ───────────────────────── итоги вечера ─────────────────────────
@@ -935,16 +995,19 @@ export class Room {
     s.stack += g.paid;
     this.tally(s).net += g.paid - g.stake;
     s.won = g.win ? s.won + g.stake : 0;
-    this.dealer(g.win ? 'gambleWin' : 'gambleLose', { name: s.name, amount: g.win ? g.paid : g.stake, left: g.paid });
+    this.dealer(g.win ? 'gambleWin' : 'gambleLose', { name: s.name, amount: g.win ? g.paid : g.stake, left: g.paid }, s);
     this.deadline = null;
     this.nextHandIn(5000);
     this.changed();
   }
 
-  /** Передумал: выигрыш остаётся, играем дальше */
+  /** Отказался или передумал: выигрыш остаётся, играем дальше */
   gambleCancel(playerId: string) {
-    this.gambler(playerId, 'pick');
-    this.endGamble(800);
+    this.requireRunning();
+    const g = this.gamble;
+    if (!g || g.playerId !== playerId || g.stage === 'done') throw new UserError('Отказываться уже не от чего');
+    // быстрый отказ не отнимает у стола время рассмотреть карты
+    this.endGamble(Math.max(800, g.stage === 'offer' ? this.lookUntil - Date.now() : 0));
     this.changed();
   }
 
@@ -964,7 +1027,8 @@ export class Room {
     s.stack += this.settings.startingStack;
     s.debt += this.settings.startingStack;
     this.tally(s).borrowed += this.settings.startingStack;
-    this.dealer('rebuy', { name: s.name, amount: s.debt });
+    this.dealer('rebuy', { name: s.name, amount: s.debt }, s);
+    this.feel(s, 'credit');
     this.changed();
     this.maybeStart();
   }
@@ -978,6 +1042,7 @@ export class Room {
     if (amount > s.stack) throw new UserError('Столько фишек у тебя нет');
     if (amount === s.stack && this.isLive(s)) throw new UserError('Ты ещё в раздаче, оставь себе хотя бы 1 фишку');
     this.payDebt(s, amount, 'repay');
+    this.feel(s, 'repay', Math.ceil((amount / this.settings.startingStack) * 20));
     this.changed();
   }
 
@@ -1011,7 +1076,8 @@ export class Room {
     from.stack -= amount;
     to.stack += amount;
     this.tally(from).gifted += amount;
-    this.dealer('gift', { name: from.name, to: to.name, amount });
+    this.dealer('gift', { name: from.name, to: to.name, amount }, from);
+    this.feel(from, 'gift', Math.ceil((amount / this.settings.startingStack) * 40));
     this.changed();
     this.maybeStart();
   }
@@ -1031,6 +1097,7 @@ export class Room {
     s.stack -= TRACK_COST;
     this.queue.push({ id: ++this.trackId, videoId, title, by: s.name, byId: playerId, startedAt: 0, endsAt: 0 });
     this.dealer('track', { name: s.name, title });
+    this.feel(s, 'track');
     if (!this.track) this.nextTrack();
     this.changed();
   }
@@ -1086,6 +1153,7 @@ export class Room {
     if (!s.folded && this.phase !== 'showdown') throw new UserError('Показать можно после фолда или в конце раздачи');
     s.showCards = true;
     if (s.folded) this.dealer('showFolded', { name: s.name });
+    this.feel(s, 'show');
     this.changed();
   }
 
@@ -1177,8 +1245,9 @@ export class Room {
     this.hooks.onLog(entry);
   }
 
-  private dealer(ev: DealerEvent, vars?: Record<string, string | number>) {
-    this.pushLog({ kind: 'dealer', author: DEALER_NAME, text: dealerLine(ev, vars) });
+  /** about — о ком речь: любимчикам и тем, кто бесит, говорит по-разному */
+  private dealer(ev: DealerEvent, vars?: Record<string, string | number>, about?: Seat) {
+    this.pushLog({ kind: 'dealer', author: DEALER_NAME, text: dealerLine(ev, vars, about && this.moodFor(about)) });
   }
 
   private system(text: string) {
@@ -1198,7 +1267,8 @@ export class Room {
         cards = s.hole.map((c, k) => (mine || this.isOpen(s, k) ? c : null));
       }
       let handName: string | null = null;
-      if (s.showCards && this.hands.has(i)) handName = this.hands.get(i)!.name;
+      const shown = s.showCards ? this.hands.get(i) : undefined;
+      if (shown) handName = shown.name;
       else if (mine && s.inHand && !s.folded && this.board.length >= 3) handName = bestHand([...s.hole, ...this.board]).name;
       return {
         idx: i, playerId: s.playerId, name: s.name, character: s.character, isBot: s.isBot,
@@ -1206,6 +1276,8 @@ export class Room {
         allIn: s.allIn, lastAction: s.lastAction, cards,
         revealIdx: mine || !hideReveal ? s.revealIdx : null,
         leakIdx: s.leakIdx,
+        handRank: shown ? this.handRank(i) : null,
+        comboCards: shown ? comboCards(shown) : [],
         showCards: s.showCards, lossStreak: s.lossStreak, debt: s.debt,
         won: s.won, handName, leaving: s.leaving, camOn: s.camOn,
       };
@@ -1248,7 +1320,8 @@ export class Room {
         needReveal: this.phase === 'reveal' && me.inHand && !me.folded && me.revealIdx === null,
         hole: me.hole,
         canBribe: !!BRIBE_PERCENT[this.phase] && this.isLive(me) && !this.whispers.has(playerId),
-        bribeCost: this.bribeCost(),
+        bribeCost: this.bribeCost(me),
+        mood: this.moodFor(me),
         whisper: this.whispers.get(playerId) ?? null,
       },
     };

@@ -5,6 +5,7 @@ export interface HandResult {
   score: number[]; // [категория, ...кикеры] — сравнивается лексикографически
   category: number;
   name: string;
+  cards: Card[]; // пять карт, из которых она собрана
 }
 
 const CATEGORY = ['Старшая карта', 'Пара', 'Две пары', 'Сет', 'Стрит', 'Флеш', 'Фулл-хаус', 'Каре', 'Стрит-флеш'];
@@ -62,12 +63,13 @@ function describe(score: number[]): string {
 
 export function bestHand(cards: Card[]): HandResult {
   let best: number[] | null = null;
+  let five: Card[] = [];
   const n = cards.length;
   const pick: Card[] = [];
   const rec = (start: number) => {
     if (pick.length === 5) {
       const s = eval5(pick);
-      if (!best || compareScores(s, best) > 0) best = s;
+      if (!best || compareScores(s, best) > 0) { best = s; five = [...pick]; }
       return;
     }
     for (let i = start; i <= n - (5 - pick.length); i++) {
@@ -78,7 +80,19 @@ export function bestHand(cards: Card[]): HandResult {
   };
   rec(0);
   const score = best!;
-  return { score, category: score[0], name: describe(score) };
+  return { score, category: score[0], name: describe(score), cards: five };
+}
+
+/** Карты для врезки на вскрытии, без кикеров: сет — три, каре — четыре, фулл-хаус — три и две, стрит — по порядку */
+export function comboCards({ category, score, cards }: HandResult): Card[] {
+  const same = (r: number) => cards.filter((c) => rankOf(c) === r);
+  if (category === 3 || category === 7) return same(score[1]);
+  if (category === 6) return [...same(score[1]), ...same(score[2])];
+  if (category === 5) return [...cards].sort((a, b) => rankOf(b) - rankOf(a));
+  // в стрите A-2-3-4-5 туз стоит первым
+  const at = (c: Card) => (score[1] === 5 && rankOf(c) === 14 ? 1 : rankOf(c));
+  if (category === 4 || category === 8) return [...cards].sort((a, b) => at(a) - at(b));
+  return [];
 }
 
 /** Грубая сила руки 0..1 для ботов */

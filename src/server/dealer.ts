@@ -1,3 +1,5 @@
+import type { Mood } from '../shared/types';
+
 // Реплики Поли-тян. {name}, {amount}, {hand} подставляются.
 const LINES = {
   handStart: [
@@ -36,9 +38,64 @@ const LINES = {
 } as const;
 
 export type DealerEvent = keyof typeof LINES;
+type Lines = Partial<Record<DealerEvent, readonly string[]>>;
 
-export function dealerLine(ev: DealerEvent, vars: Record<string, string | number> = {}): string {
-  const arr = LINES[ev];
-  const line = arr[Math.floor(Math.random() * arr.length)];
-  return line.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
+/** Тем, кто ей не нравится */
+const COLD: Lines = {
+  allIn: ['{name} идёт ОЛЛ-ИН. Буду болеть за остальных', 'Олл-ин от {name}? Наконец-то всё проиграешь'],
+  winShowdown: ['{name} забирает {amount}, «{hand}». Везёт же всяким', 'Опять {name}? {amount} за «{hand}». Подавись'],
+  winFold: ['{name} +{amount}. Хвастаться тут нечем', 'Все сбросили, {name} забирает {amount}. Скукота'],
+  rebuy: ['Кредит для {name}, долг: {amount}. И не проси больше', 'Опять {name} с протянутой рукой. Долг: {amount}'],
+  bust: ['{name} без фишек. Туда и дорога', '{name} проигрывает всё. Какая жалость. Нет'],
+  timeout: ['{name}, время вышло. Как же с тобой тяжело', '{name} опять спит. Бака'],
+  gift: ['{name} дарит {amount} игроку {to}. Подлизываешься?'],
+  gambleWin: ['Угадано, {name} забирает {amount}. Просто повезло, не зазнавайся'],
+  gambleLose: ['Мимо! Было {amount}, стало {left}. Так тебе и надо, {name}'],
+  bribeCaught: ['Взятку {amount} я взяла, а сдам всё равно! Карта {name}: {card}', '{name} суёт мне {amount}? Смотрите все: {card}. Хмф!'],
+};
+
+/** Любимчикам */
+const WARM: Lines = {
+  allIn: ['{name} идёт ОЛЛ-ИН! Только попробуй проиграть, бака!', '{name} ставит всё! Я не волнуюсь. Совсем'],
+  winShowdown: ['{name} забирает {amount}, «{hand}»! Я за тебя н-не болела!', '{amount} для {name}! «{hand}»… неплохо, бака~'],
+  winFold: ['{name} +{amount}, и никто не посмел спорить! То есть… дальше!', 'Все испугались, {name} забирает {amount}. Так им и надо~'],
+  rebuy: ['Держи, {name}. Долг: {amount}. Только никому, что я добрая', 'Кредит для {name}, долг: {amount}. Это не потому, что ты мне нравишься!'],
+  bust: ['{name} без фишек… Иди сюда, дам кредит. Н-не смотри так!', 'Ну вот, {name}. Я не расстроилась, это карты такие'],
+  timeout: ['{name}, время вышло. Ладно, тебе можно~', 'Не торопишься, {name}? Я и не ждала!'],
+  gift: ['{name} дарит {amount} игроку {to}. А мне?.. Забудь!', '{amount} от {name} для {to}. Вот бы все были такими~'],
+  gambleWin: ['Угадано! {name} забирает {amount}! Я не подсказывала, честно!'],
+  gambleLose: ['Мимо… Было {amount}, осталось {left}. Не грусти, {name}, бака'],
+  bribeCaught: ['П-прости, {name}, рука дрогнула! Взятка {amount}, карта: {card}', 'Ой! {name}, я не хотела! {amount} за шёпот, а выпало вот: {card}'],
+};
+
+/** Настроение сменилось: up — потеплела до этого уровня, down — остыла */
+const TURNS: Record<'up' | 'down', Partial<Record<Mood, readonly string[]>>> = {
+  up: {
+    2: ['{name}! Взятки с тебя теперь вполовину. Просто мне так захотелось, бака!', 'Это не потому, что {name} мне нравится! Просто скидка. Отвернитесь все!'],
+    1: ['{name}, не подумай ничего такого! Просто сегодня ты не бесишь', 'Хм, {name} ведёт себя прилично. Это н-ничего не значит!'],
+    0: ['Ладно, {name}. Прощаю. Но я всё помню!'],
+    [-1]: ['{name}, уже не так бесишь. Но я ещё дуюсь'],
+  },
+  down: {
+    1: ['Скидка для {name} отменяется. Хмф!'],
+    0: ['{name}, не воображай. Я уже остыла'],
+    [-1]: ['{name}, я с тобой не разговариваю. Хмф!', 'Хмф! {name}, ты меня расстраиваешь'],
+    [-2]: ['{name}, ты меня бесишь! Ещё одна взятка, и сдам всем', 'Всё, {name}! Теперь тебя сдам первым делом. Бака!'],
+  },
+};
+
+/** Обиделась именно на жадность: подсказка, как это исправить */
+const GREEDY = ['{name} сидит на горе фишек, и хоть бы кому подарок. Хмф!', 'Жадина {name}! С друзьями принято делиться, бака!'];
+
+const fill = (lines: readonly string[], vars: Record<string, string | number>) =>
+  lines[Math.floor(Math.random() * lines.length)].replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
+
+/** mood — отношение к тому, о ком речь: в крайностях говорит иначе всегда, посередине через раз */
+export function dealerLine(ev: DealerEvent, vars: Record<string, string | number> = {}, mood: Mood = 0): string {
+  const own = mood < 0 ? COLD[ev] : mood > 0 ? WARM[ev] : undefined;
+  return fill(own && (Math.abs(mood) === 2 || Math.random() < 0.5) ? own : LINES[ev], vars);
+}
+
+export function moodLine(was: Mood, mood: Mood, name: string, greedy: boolean): string {
+  return fill(greedy && mood < 0 ? GREEDY : TURNS[mood > was ? 'up' : 'down'][mood]!, { name });
 }

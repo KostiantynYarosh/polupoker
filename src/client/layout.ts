@@ -198,7 +198,7 @@ function wideTable(n: number, w: number, h: number, repay: boolean) {
     return null;
   };
 
-  return { normal, holeH, board, pad, video, solve };
+  return { table, normal, holeH, board, pad, video, solve };
 }
 
 type WideTable = ReturnType<typeof wideTable>;
@@ -270,6 +270,50 @@ export function pullCorner(w: number, h: number, wants: Want[], k: number, repay
     now = held;
     return { want: want(now), hop };
   };
+}
+
+// где на картинке за столом лицо, в долях её размера; ratio — ширина к высоте
+const ART = {
+  corner: { ratio: 704 / 1368, x: 0.47, y: 0.155, w: 0.46, h: 0.24 }, // отзеркалена в стилях
+  left: { ratio: 767 / 1312, x: 0.44, y: 0.23, w: 0.28, h: 0.2 },
+  right: { ratio: 831 / 1174, x: 0.58, y: 0.295, w: 0.28, h: 0.25 },
+};
+export type ArtSide = keyof typeof ART;
+export interface ArtSpot { left: number; top: number; width: number; height: number }
+
+/** Где стоят персонажи за столом: один всегда в левом нижнем углу и занимает место, оставшееся до соседки, двум другим лицо попадает в просвет между игроками и картами. На телефоне просветов нет */
+export function artSpots(n: number, w: number, h: number): Partial<Record<ArtSide, ArtSpot>> {
+  if (w < 700 || h <= 0) return {};
+  const { normal: { base, seatW, seatH }, table } = wideTable(n, w, h, false);
+  const full = h * ART.corner.ratio, cornerFace: Box = { x: full * ART.corner.x, y: h * ART.corner.y, w: full * ART.corner.w, h: h * ART.corner.h };
+  const least = h * 0.55 * ART.corner.ratio; // мельче угловая не бывает
+  const free = (spot: ArtSpot) => spot.left + spot.width * 0.12; // слева у картинки пустые поля
+  const taken = [...base.map((p): Box => ({ ...p, w: seatW, h: seatH })), ...table, cornerFace];
+  const over = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w / 2, b.x + b.w / 2) - Math.max(a.x - a.w / 2, b.x - b.w / 2)) * Math.max(0, Math.min(a.y + a.h / 2, b.y + b.h / 2) - Math.max(a.y - a.h / 2, b.y - b.h / 2));
+  const spot = (side: 'left' | 'right'): ArtSpot | undefined => {
+    const art = ART[side];
+    let cheapest = Infinity, best: ArtSpot | undefined;
+    // шесть и больше: просветы уже, можно стать помельче
+    for (const scale of n > 5 ? [1.1, 1, 0.9, 0.8, 0.7] : [1.1, 1, 0.9]) {
+      const height = h * scale, width = height * art.ratio, face: Box = { x: 0, y: 0, w: width * art.w, h: height * art.h };
+      for (face.x = face.w / 2; face.x <= w - face.w / 2; face.x += 12) {
+        const left = face.x - width * art.x;
+        if (left < 0 || left + width > w || (side === 'left' ? face.x > w / 2 || left + width * 0.12 < least : face.x < w / 2)) continue;
+        for (face.y = height * art.y; face.y <= h * 0.45; face.y += 12) {
+          const top = face.y - height * art.y;
+          if (top + height < h * 0.7) continue; // не висит в воздухе
+          const hidden = taken.reduce((sum, b) => sum + over(face, b), 0) / (face.w * face.h);
+          // при равном просвете: крупнее, ближе к своему краю и повыше
+          const cost = hidden * 10 + (1.1 - scale) * 1.6 + (side === 'left' ? face.x / w : 1 - face.x / w) * 3 + (face.y / h) * 0.8;
+          if (cost < cheapest) { cheapest = cost; best = { left: Math.round(left), top: Math.round(top), width: Math.round(width), height: Math.round(height) }; }
+        }
+      }
+    }
+    return best;
+  };
+  const left = spot('left');
+  const width = Math.min(h * 0.8 * ART.corner.ratio, left ? Math.max(least, free(left)) : least), height = width / ART.corner.ratio;
+  return { corner: { left: 0, top: Math.round(h - height), width: Math.round(width), height: Math.round(height) }, left, right: spot('right') };
 }
 
 export function layoutTable(n: number, w: number, h: number, waiting = false, wants: Want[] = [], repay = false) {

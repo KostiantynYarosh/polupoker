@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { ArrowUp, Check, Link2, LogOut, Maximize2, MessageSquare, Minimize2, Music, Pause, Play, SlidersHorizontal, Video as VideoIcon, VideoOff, X } from 'lucide-react';
 import { cardName } from '../shared/cards';
-import { DEBT_PERCENT, GAMBLE_BACK, MAX_SEATS, type ActionMsg, type Award, type AwardKind, type Card, type JokerColor, type LogEntry, type ResultsView, type SeatView, type Settings, type TableView } from '../shared/types';
+import { DEBT_PERCENT, GAMBLE_BACK, MAX_SEATS, type ActionMsg, type Award, type AwardKind, type Card, type JokerColor, type LogEntry, type Mood, type ResultsView, type SeatView, type Settings, type TableView } from '../shared/types';
 import { DEALER_NAME } from '../shared/characters';
 import { Avatar, CardView, ConfirmButton, JokerCard, RelayVideo, Video, Wordmark, fmt, useNow } from './components';
-import { layoutTable, useSize, type Big, type Point } from './layout';
+import { BigWin, Combo, CutIn, useScene, winHit } from './scenes';
+import { SnowCap, Snowfall } from './snow';
+import { loadEyes } from './eyes';
+import { useSpoken } from './spoken';
+import { artSpots, layoutTable, useSize, type Big, type Point } from './layout';
 import { MusicPanel, MusicPlayer, NowPlaying, useVolume } from './music';
 import { act, emit, load, save, toast } from './socket';
 import { CORNERS, useStretch, type Corner } from './stretch';
@@ -81,6 +85,9 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
 
   // ── красное-чёрное: какую из двух карт взял, видно только мне, пока не назван цвет ──
   const [joker, setJoker] = useState<number | null>(null);
+  // распознавание глаз для куша догружаем потихоньку, когда стол уже открылся
+  useEffect(() => { const t = setTimeout(loadEyes, 5000); return () => clearTimeout(t); }, []);
+
   const picking = view.gamble?.stage === 'pick' && view.gamble.playerId === view.meId;
   useEffect(() => { if (!picking) setJoker(null); }, [picking]);
 
@@ -92,6 +99,10 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
     const leak = view.seats.find((s) => s?.playerId === view.meId)?.leakIdx ?? null;
     if (about) toast(`Поли-тян шепчет: у игрока ${about.name} ${cardName(whisper.card)}${leak === null ? '' : `. Но и тебя сдала, все видят: ${cardName(me!.hole[leak])}`}`);
   }, [whisperKey]);
+
+  // ── врезки и реплики ──
+  const { scene, leaving } = useScene(view);
+  const spoken = useSpoken(log, clockOffset);
 
   // ── итоги вечера: открываются у всех сразу, закрывает каждый сам ──
   const [closedResults, setClosedResults] = useState(0);
@@ -107,6 +118,7 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
   const waiting = view.phase === 'waiting';
   const wantKey = JSON.stringify(stretch.wants);
   const plan = useMemo(() => layoutTable(order.length, size.w, size.h, waiting, stretch.wants, canRepay), [order.length, size.w, size.h, waiting, wantKey, canRepay]);
+  const art = useMemo(() => artSpots(order.length, size.w, size.h), [order.length, size.w, size.h]);
   const face = parseFloat(plan.vars['--face']);
   // чью камеру растянули, у того просим картинку чётче
   const largeKey = order.filter((s, k) => !s.isBot && s.playerId !== view.meId && (plan.bigs[k]?.h ?? 0) > 130).map((s) => s.playerId).join();
@@ -139,6 +151,12 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
     return meshState.relayed(s.playerId) ? <RelayVideo id={s.playerId} /> : null;
   };
 
+  // во врезке: живая камера, а если её нет — картинка крупно. Место берём свежее: камеру могли только что включить
+  const sceneFace = (s: SeatView) => camOf(order.find((x) => x.playerId === s.playerId) ?? s, s.playerId === view.meId) || <Avatar character={s.character} tight />;
+
+  // куш: если победитель уже пошёл в красное-чёрное, освобождаем стол
+  const win = scene?.kind === 'win' && (!view.gamble || view.gamble.stage === 'offer') ? scene : null;
+
   // «Погасить долг» держим подальше от кнопок хода, чтобы не нажать вторым кликом. Только открывает, поэтому двойной клик безвреден
   const openRepay = (e: MouseEvent) => { e.stopPropagation(); setMusicOpen(false); setMenuFor(view.meId); };
 
@@ -147,7 +165,7 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
   const menuPoint = plan.seats[menuIdx]?.seat;
 
   return (
-    <div className={`room ${chatHidden ? 'no-chat' : ''}`}>
+    <div className={`room ${chatHidden ? 'no-chat' : ''} ${win ? 'is-quaking' : ''} ${view.gamble?.playerId === view.meId ? 'is-choosing' : ''}`} style={win ? { '--hit': `${winHit(win.quick)}ms`, '--fuse': win.quick ? '1.75s' : '3.1s' } as CSSProperties : undefined}>
       <header className={`topbar ${view.track ? 'has-music' : ''}`}>
         <Wordmark />
         <button className="btn btn-quiet room-code" onClick={copyInvite} aria-label={`Стол ${view.code}, скопировать ссылку-приглашение`}>
@@ -177,10 +195,12 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
         {musicOpen && <MusicPanel view={view} now={now} volume={volume} setVolume={setVolume} onClose={() => setMusicOpen(false)} />}
       </header>
 
+      <Snowfall />
       <main className="stage" ref={stageRef} style={plan.vars as CSSProperties} data-tall={plan.tall} data-stretching={stretch.dragging?.cursor} onClick={() => { setMenuFor(null); setMusicOpen(false); }}>
+        {(['left', 'right'] as const).map((side) => <div key={side} className={`table-art is-${side}`} style={art[side]} aria-hidden="true" />)}
         <div className="felt" />
 
-        <Center view={view} log={log} now={now} tall={plan.tall} style={{ left: plan.center.x, top: plan.center.y }} onInvite={copyInvite} joker={joker} onJoker={picking && !view.paused ? setJoker : undefined} />
+        <Center view={view} say={spoken} now={now} tall={plan.tall} style={{ left: plan.center.x, top: plan.center.y }} onInvite={copyInvite} joker={joker} onJoker={picking && !view.paused ? setJoker : undefined} />
 
         {size.w > 0 && order.map((s, k) => {
           const p = plan.seats[k];
@@ -205,14 +225,18 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
 
         {menuSeat && menuPoint && (menuSeat.playerId !== view.meId || menuSeat.debt > 0) && (
           <SeatMenu key={menuSeat.playerId} seat={menuSeat} at={menuPoint} face={plan.bigs[menuIdx]?.h ?? face} stageH={size.h} stack={mySeat?.stack ?? 0} isMe={menuSeat.playerId === view.meId} canKick={isHost && menuSeat.playerId !== view.meId}
-            bribe={me?.canBribe && !view.paused && menuSeat.inHand && !menuSeat.folded && menuSeat.cards.includes(null) ? me.bribeCost : null} early={view.phase === 'preflop' && !!mySeat?.inHand && !mySeat.folded && menuSeat !== mySeat && menuSeat.inHand && !menuSeat.folded} whisper={whisper?.playerId === menuSeat.playerId ? whisper.card : null} onClose={() => setMenuFor(null)} />
+            bribe={me?.canBribe && !view.paused && menuSeat.inHand && !menuSeat.folded && menuSeat.cards.includes(null) ? me.bribeCost : null} early={view.phase === 'preflop' && !!mySeat?.inHand && !mySeat.folded && menuSeat !== mySeat && menuSeat.inHand && !menuSeat.folded} whisper={whisper?.playerId === menuSeat.playerId ? whisper.card : null} mood={me?.mood ?? 0} onClose={() => setMenuFor(null)} />
         )}
-
       </main>
 
       <footer className="controls"><Controls view={view} now={now} isHost={isHost} pre={preNow} setPre={(type) => setPre(type && { hand: view.handNo, type, toCall: me?.toCall ?? 0 })} joker={joker} onResults={() => setClosedResults(0)} /></footer>
 
-      <Chat log={log} open={chatOpen} setOpen={setChatOpen} />
+      <Chat log={log} clockOffset={clockOffset} mood={me ? me.mood : null} open={chatOpen} setOpen={setChatOpen} />
+
+      {scene?.kind === 'allin' && <CutIn key={scene.id} name={scene.seat.name} leaving={leaving} face={sceneFace(scene.seat)} />}
+      {scene?.kind === 'combo' && <Combo key={scene.id} rank={scene.rank} cards={scene.seat.comboCards} names={scene.names} leaving={leaving} face={sceneFace(scene.seat)} />}
+
+      {win && <BigWin key={win.id} name={win.seat.name} character={win.seat.character} amount={win.seat.won} quick={win.quick} leaving={leaving} face={sceneFace(win.seat)} />}
 
       {view.results && view.results.id !== closedResults && (
         <ResultsDialog key={view.results.id} results={view.results} onClose={() => setClosedResults(view.results!.id)}
@@ -225,7 +249,7 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
 
 // ───────────────────────── центр стола ─────────────────────────
 
-function Center({ view, log, now, tall, style, onInvite, joker, onJoker }: { view: TableView; log: LogEntry[]; now: number; tall: boolean; style: CSSProperties; onInvite: () => void; joker: number | null; onJoker?: (i: number) => void }) {
+function Center({ view, say, now, tall, style, onInvite, joker, onJoker }: { view: TableView; say: ReturnType<typeof useSpoken>; now: number; tall: boolean; style: CSSProperties; onInvite: () => void; joker: number | null; onJoker?: (i: number) => void }) {
   const me = view.me;
 
   if (view.phase === 'waiting') {
@@ -273,13 +297,12 @@ function Center({ view, log, now, tall, style, onInvite, joker, onJoker }: { vie
     );
   }
 
-  const last = [...log].reverse().find((e) => e.kind === 'dealer');
-  const fresh = last && Date.now() - last.ts < 8000;
+  const fresh = say && Date.now() - say.at < 12000;
   return (
     <div className="center" style={style}>
       {!tall && (
         <div className={`say ${fresh || view.paused ? '' : 'is-stale'}`}>
-          {view.paused ? <p className="say-pause">Пауза</p> : last && <p><b>{DEALER_NAME}</b> {last.text}</p>}
+          {view.paused ? <p className="say-pause">Пауза</p> : say && <p key={say.entry.id}><b>{DEALER_NAME}</b> {say.entry.text}</p>}
         </div>
       )}
       {view.phase === 'reveal' ? (
@@ -320,6 +343,7 @@ function Seat({ seat: s, at, isMe, active, button, isHost, timeLeft, urgent, pha
           {onMenu
             ? <button className="face" onClick={(e) => { e.stopPropagation(); onMenu(); }} aria-label={isMe ? 'Погасить долг' : `${s.name}: меню игрока`}>{face}</button>
             : <div className="face">{face}</div>}
+          <SnowCap seed={s.playerId} />
           {button && <span className="dealer-chip" title="Дилер раздачи">D</span>}
           {onGrab && CORNERS.map((c) => (
             <i key={c} className={`corner corner-${c}`} onPointerDown={(e) => { e.stopPropagation(); onGrab(e, c); }} onClick={(e) => { if (onMenu) { e.stopPropagation(); onMenu(); } }} />
@@ -352,7 +376,7 @@ function Seat({ seat: s, at, isMe, active, button, isHost, timeLeft, urgent, pha
   );
 }
 
-function SeatMenu({ seat, at, face, stageH, stack, isMe, canKick, bribe, early, whisper, onClose }: { seat: SeatView; at: Point; face: number; stageH: number; stack: number; isMe: boolean; canKick: boolean; bribe: number | null; early: boolean; whisper: Card | null; onClose: () => void }) {
+function SeatMenu({ seat, at, face, stageH, stack, isMe, canKick, bribe, early, whisper, mood, onClose }: { seat: SeatView; at: Point; face: number; stageH: number; stack: number; isMe: boolean; canKick: boolean; bribe: number | null; early: boolean; whisper: Card | null; mood: Mood; onClose: () => void }) {
   const [amount, setAmount] = useState('');
   // под верхними местами, над нижними; у растянутого места меню ложится поверх, лишь бы не уйти за край
   const below = at.y < stageH / 2;
@@ -378,7 +402,7 @@ function SeatMenu({ seat, at, face, stageH, stack, isMe, canKick, bribe, early, 
       {bribe !== null && (
         <div className="seat-menu-bribe">
           <button className="btn btn-sm" disabled={stack <= bribe} onClick={async () => { if (await act('bribe', { toId: seat.playerId })) onClose(); }}>Взятка Поли-тян <b>{fmt(bribe)}</b></button>
-          <p className="seat-menu-note">{stack <= bribe ? 'Не хватает фишек' : 'Шепнёт его карту, но может соврать или открыть твою'}</p>
+          <p className="seat-menu-note">{stack <= bribe ? 'Не хватает фишек' : MOODS[mood].bribe}</p>
         </div>
       )}
       {early && <p className="seat-menu-note">Взятка Поли-тян: только с флопа</p>}
@@ -520,9 +544,15 @@ function Controls({ view, now, isHost, pre, setPre, joker, onResults }: { view: 
       {!view.started && !isHost && <span className="idle-note">Хост вот-вот начнёт игру</span>}
       {view.started && view.phase === 'waiting' && isHost && !me.canRebuy && <button className="btn btn-lg" onClick={() => act('addBot')}>Добавить бота</button>}
       {me.canRebuy && <button className="btn btn-lg btn-white" onClick={() => act('rebuy')}>Взять кредит у Поли-тян <b>+{fmt(view.settings.startingStack)}</b></button>}
-      {g?.stage === 'offer' && g.playerId === view.meId && <button className="btn btn-lg btn-white" title={`Угадаешь цвет джокера: удвоишь. Нет: вернётся ${GAMBLE_BACK}%`} onClick={() => act('gambleStart')}>Красное-чёрное ×2 <b>{fmt(g.stake)}</b></button>}
-      {g?.stage === 'pick' && <span className="idle-note">{view.seats.find((s) => s?.playerId === g.playerId)?.name} выбирает джокера, {secs(view.deadline, now)} с</span>}
       {me.canShow && <button className="btn btn-lg" onClick={() => act('showCards')}>{view.seats[me.seatIdx]?.won ? 'Показать карты' : '«Я бы выиграл!» Показать карты'}</button>}
+      {/* «Нет» крайняя справа: после отказа на её место ничего не встаёт, и двойной клик безвреден */}
+      {g?.stage === 'offer' && g.playerId === view.meId && (
+        <>
+          <button className="btn btn-lg btn-white" title={`Угадаешь цвет джокера: удвоишь. Не угадаешь: вернётся ${GAMBLE_BACK}%`} onClick={() => act('gambleStart')}>Красное-чёрное ×2 <b>{fmt(g.stake)}</b></button>
+          <button className="btn btn-lg" aria-label="Не играть в красное-чёрное" onClick={() => act('gambleCancel')}>Нет</button>
+        </>
+      )}
+      {g?.stage === 'pick' && <span className="idle-note">{view.seats.find((s) => s?.playerId === g.playerId)?.name} выбирает джокера, {secs(view.deadline, now)} с</span>}
       {actor && <span className="idle-note">Ходит {actor.name}, {secs(view.deadline, now)} с</span>}
     </div>
   );
@@ -530,18 +560,35 @@ function Controls({ view, now, isHost, pre, setPre, joker, onResults }: { view: 
 
 // ───────────────────────── чат ─────────────────────────
 
-function Chat({ log, open, setOpen }: { log: LogEntry[]; open: boolean; setOpen: (v: boolean) => void }) {
+/** Шкала симпатии: как Поли-тян относится ко мне и что от этого меняется */
+const MOODS: Record<Mood, { name: string; note: string; bribe: string }> = {
+  [-2]: { name: 'Ты её бесишь', note: 'За взятку сдаёт втрое чаще', bribe: 'Ты её бесишь: сдаёт всему столу втрое чаще' },
+  [-1]: { name: 'Дуется на тебя', note: 'За взятку сдаёт вдвое чаще', bribe: 'Дуется на тебя: сдаёт всему столу вдвое чаще' },
+  0: { name: 'Присматривается к тебе', note: 'Любит щедрых и тех, кто отдаёт долги', bribe: 'Шепнёт его карту, но может соврать или открыть твою' },
+  1: { name: 'Оттаивает', note: 'За взятку врёт реже', bribe: 'Оттаивает: шепнёт его карту и соврёт реже' },
+  2: { name: 'Дере-дере', note: 'Шепчет за полцены и почти не врёт', bribe: 'Дере-дере: шепнёт за полцены и почти не соврёт' },
+};
+
+function Chat({ log, clockOffset, mood, open, setOpen }: { log: LogEntry[]; clockOffset: number; mood: Mood | null; open: boolean; setOpen: (v: boolean) => void }) {
   const [text, setText] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
   const items = useMemo(() => log.slice(-100), [log]);
   const last = items[items.length - 1];
+  const line = useSpoken(log, clockOffset, true)?.entry; // свёрнутый чат на телефоне
   useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight }); }, [last?.id, open]);
   return (
     <aside className={`chat ${open ? 'is-open' : ''}`} aria-label="Чат стола">
       <button className="chat-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? <X /> : <MessageSquare />}
-        <span>{open ? 'Свернуть чат' : last ? `${last.author ? `${last.author}: ` : ''}${last.text}` : 'Чат'}</span>
+        <span>{open ? 'Свернуть чат' : line ? `${line.author ? `${line.author}: ` : ''}${line.text}` : 'Чат'}</span>
       </button>
+      {mood !== null && (
+        <div className="mood">
+          <p><b>{DEALER_NAME}</b> {MOODS[mood].name}</p>
+          <div className="mood-bar" role="img" aria-label={`Симпатия: ${mood + 3} из 5`}>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= mood + 3 ? 'is-on' : ''} />)}</div>
+          <p className="mood-note">{MOODS[mood].note}</p>
+        </div>
+      )}
       <div className="chat-list" ref={listRef}>
         {items.map((e) => (
           <p key={e.id} className={`msg msg-${e.kind}`}>{e.author && <b>{e.author}</b>} {e.text}</p>

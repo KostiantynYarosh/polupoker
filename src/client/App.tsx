@@ -29,9 +29,9 @@ export function App() {
 
     let tid = 0;
     const onToast = (e: Event) => {
-      const id = ++tid;
-      setToasts((t) => [...t, { id, text: (e as CustomEvent<string>).detail }]);
-      setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3500);
+      const id = ++tid, text = (e as CustomEvent<string>).detail;
+      setToasts((t) => [...t, { id, text }]);
+      setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), Math.max(3500, 2000 + text.length * 65));
     };
     window.addEventListener('pp-toast', onToast);
     if (socket.connected) onConnect(); else socket.connect();

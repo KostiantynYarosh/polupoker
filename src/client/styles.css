@@ -158,8 +158,43 @@ button { cursor: pointer; }
 .music-volume .slider { flex: 1 1 0; order: 0; min-width: 0; max-width: none; height: 28px; margin: 0; }
 
 .stage { grid-area: stage; position: relative; overflow: hidden; margin: 12px; }
-.felt { position: absolute; inset: var(--inset-y) var(--inset-x); border-radius: 999px; background: var(--s1); border: 1px solid var(--line); }
+/* снегу на верхних вебках нужно место над столом */
+@supports (overflow-clip-margin: 1px) { .stage { overflow: clip; overflow-clip-margin: 10px; } }
+/* Персонажи стоят за столом, место им подбирает artSpot: лица видны между игроками.
+   Свет за головой нужен, чтобы чёрные волосы не сливались с фоном */
+.table-art {
+  position: absolute; pointer-events: none; opacity: .85; transition: left .5s var(--ease), top .5s var(--ease);
+  mask: linear-gradient(#000 70%, transparent 98%);
+}
+.table-art.is-left { background: url('./art/table-swimsuit.png') 50% 0 / contain no-repeat; }
+.table-art.is-corner { background: url('./art/table-skirt.png') 50% 0 / contain no-repeat; transform: scaleX(-1); }
+/* стоит на нижнем крае стола, растворять снизу нечего */
+.stage:not([data-tall='true']) .table-art.is-corner { mask: none; }
+/* рукава обрезаны краем самой картинки, поэтому по бокам она растворяется */
+.table-art.is-right {
+  background: url('./art/table-bg.webp') 50% 0 / contain no-repeat, radial-gradient(50% 32% at 57% 22%, #4a4a4a, transparent);
+  mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent), linear-gradient(#000 70%, transparent 98%); mask-composite: intersect;
+}
+/* реплика и банк лежат прямо на картинках */
+.say, .pot { text-shadow: 0 0 3px #000, 0 0 6px #000, 0 0 12px #000; }
+/* на телефоне игроки занимают почти всё, картинки только просвечивают, каждая на своей половине */
+.stage[data-tall='true'] .table-art { inset: 0 0 0 40%; opacity: .35; }
+.stage[data-tall='true'] .table-art.is-left { inset: 0 40% 0 0; background-size: cover; }
+.stage[data-tall='true'] .table-art.is-corner { inset: 0 50% 0 0; }
+/* сукно полупрозрачное: рисунок виден сквозь стол */
+.felt { position: absolute; inset: var(--inset-y) var(--inset-x); border-radius: 999px; background: rgb(0 0 0 / .45); border: 1px solid var(--line-2); }
 .stage[data-tall='true'] .felt { border-radius: 40px; }
+
+/* ── снег ── */
+/* выше рисунков и сукна, ниже карт и игроков */
+.snowfall { grid-area: stage; position: relative; z-index: 1; width: 100%; height: 100%; min-height: 0; pointer-events: none; }
+.center { z-index: 1; }
+/* край вебки проходит по середине холста; сугроб растёт минуты три */
+.snowcap { position: absolute; pointer-events: none; transform-origin: 50% 50%; animation: snow-grow 180s linear; }
+.seat.is-held .snowcap { animation: snow-slip .5s ease-in forwards; }
+.is-quaking .snowcap { animation: snow-slip .7s var(--hit) ease-in both; }
+@keyframes snow-grow { from { transform: scaleY(0); animation-timing-function: var(--ease); } 1.5% { transform: scaleY(.85); } }
+@keyframes snow-slip { 40% { opacity: 1; } to { opacity: 0; transform: translate(6px, 90px) scaleY(.7) rotate(5deg); } }
 
 /* ── карты ── */
 .card {
@@ -191,7 +226,7 @@ button { cursor: pointer; }
 .center { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 14px; width: max-content; max-width: 100%; }
 .say { display: flex; align-items: center; justify-content: center; text-align: center; height: 48px; width: calc(var(--board) * 3.5 + 32px); min-width: 320px; transition: opacity .6s; }
 .say.is-stale { opacity: .38; }
-.say p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; color: var(--soft); text-wrap: balance; }
+.say p { animation: say-in .3s var(--ease); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; color: var(--soft); text-wrap: balance; }
 .say b { color: var(--white); font-weight: 600; }
 .say .say-pause { font-size: 26px; font-weight: 600; letter-spacing: -.02em; color: var(--white); }
 .board { display: flex; gap: 8px; perspective: 700px; }
@@ -378,6 +413,401 @@ button.face:hover { opacity: .82; }
 .auto-call:has(:checked) { color: var(--white); }
 .btn-repay { position: absolute; right: 0; bottom: 0; z-index: 1; }
 
+/* ── врезка на олл-ин: белая полоса наискось через весь экран ── */
+.cutin { position: fixed; z-index: 60; inset: 0; overflow: hidden; pointer-events: none; background: rgb(0 0 0 / .62); transition: opacity .2s; animation: cut-dim .15s; }
+.cutin-band {
+  position: absolute; left: -4%; right: -4%; top: 43%; height: clamp(180px, 40vh, 440px); transform: translateY(-50%) skewY(-7deg);
+  background: var(--white); color: var(--black); box-shadow: 0 0 0 8px var(--black), 0 0 0 11px var(--white);
+  clip-path: inset(-12px 0); transition: clip-path .2s; animation: cut-open .22s var(--ease);
+}
+.cutin-lines { position: absolute; inset: 0; width: 100%; height: 100%; mask-image: linear-gradient(#000 12%, rgb(0 0 0 / .14) 34%, rgb(0 0 0 / .14) 66%, #000 88%); }
+.cutin-lines path { animation: rush .7s linear infinite; }
+.cutin-lines.is-near path { animation-duration: .38s; }
+.cutin-face { position: absolute; inset: 0 auto 0 0; width: 47%; overflow: hidden; background: var(--black); clip-path: polygon(0 0, 100% 0, 80% 100%, 0 100%); animation: cut-face 1.5s linear; }
+.cutin-face > div { position: absolute; inset: -18% 0; transform: skewY(7deg); }
+.cutin .picture { filter: none; }
+.cutin-text { position: absolute; inset: 0 5% 0 45%; display: grid; align-content: center; justify-items: center; gap: 4px; text-align: center; animation: cut-text 1.5s linear; }
+.cutin-text strong { font-size: min(11vw, 24vh); line-height: .95; font-weight: 900; letter-spacing: -.045em; transform: skewX(-9deg); white-space: nowrap; }
+.cutin-text b { font-weight: inherit; }
+.cutin-text span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(16px, 2.2vw, 36px); font-weight: 600; }
+.cutin.is-leaving { opacity: 0; }
+.cutin.is-leaving .cutin-band { clip-path: inset(50% 0); }
+@keyframes cut-dim { from { opacity: 0; } }
+@keyframes cut-open { from { clip-path: inset(50% 0); } }
+@keyframes cut-face { from { transform: translateX(-60%); animation-timing-function: var(--ease); } 20% { transform: translateX(-1.5%); } to { transform: translateX(0); } }
+@keyframes cut-text { from { transform: translateX(70%); animation-timing-function: var(--ease); } 22% { transform: translateX(2%); } to { transform: translateX(-1%); } }
+@keyframes rush { to { transform: translateX(-1000px); } }
+
+@media (max-width: 699px) and (orientation: portrait) {
+  .cutin-text { inset: 0 5% 0 47%; }
+  .cutin-text strong { font-size: min(16vw, 13vh); line-height: .88; }
+  .cutin-text b { display: block; }
+}
+
+/* ── врезка с комбинацией на вскрытии ──
+   --start и --step: когда падает первая карта и сколько до следующей, --word: когда бьёт надпись, --ms: длина всей сцены */
+.combo { --start: .34s; --step: .15s; --word: .82s; --card: min(19vh, 9vw); --ink: var(--black); --jolt: 1; }
+.combo.is-red-suit { --ink: var(--red-ink); }
+.combo-shake { position: absolute; inset: 0; }
+.combo .cutin-band { top: 46%; height: clamp(214px, 50vh, 560px); }
+.combo .cutin-face { width: 41%; animation: combo-face var(--ms) linear backwards; }
+.combo-text { position: absolute; inset: 0 5% 0 38%; display: grid; align-content: center; justify-items: center; gap: 1.6vh; text-align: center; }
+.combo strong { font-size: min(calc(84vw / var(--letters)), 19vh); line-height: .95; font-weight: 900; letter-spacing: -.04em; white-space: nowrap; transform: skewX(-9deg); animation: combo-word .2s var(--word) var(--ease) backwards; }
+.combo-names { max-width: 100%; padding: 0 .5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--white); font-size: clamp(18px, 2.2vw, 34px); font-weight: 600; animation: cut-dim .2s calc(var(--word) + .1s) backwards; }
+.combo-cards { display: flex; justify-content: center; gap: calc(var(--card) * .1); }
+.combo-cards > div { animation: combo-slam .18s calc(var(--start) + var(--i) * var(--step)) cubic-bezier(.5, 0, .9, .5) backwards; }
+.combo .card { --h: var(--card); border: 0; box-shadow: 0 0 0 max(2px, calc(var(--card) * .022)) var(--black); animation: none; }
+
+/* сет: полоса собирается из трёх ударов с разных сторон, потом три карты */
+.is-set .cutin-band { background: none; animation: combo-edge .1s .34s backwards; }
+.is-set .cutin-lines { animation: cut-dim .2s .34s backwards; }
+.is-set .cutin-face { animation-delay: .2s; }
+.is-set { --card: min(21vh, 11vw); --start: .5s; --step: .17s; --word: 1.06s; }
+.is-set .combo-shake { animation: jolt .16s .66s, jolt .16s .83s, jolt .16s 1s; }
+.combo-cut { position: absolute; left: 0; right: 0; top: 0; height: 33.5%; background: var(--white); animation: combo-from-left .2s var(--ease) backwards; }
+.combo-cut:nth-of-type(2) { top: 33.3%; animation-name: combo-from-right; animation-delay: .1s; }
+.combo-cut:nth-of-type(3) { top: 66.6%; animation-delay: .2s; }
+
+/* стрит: полоса растёт вслед за картами, карты встают ступеньками вверх */
+.is-straight { --card: min(16vh, 8.6vw); --start: .16s; --step: .13s; --word: .98s; }
+.is-straight .cutin-band { animation: combo-wipe .8s linear backwards; }
+.is-straight .combo-cards { margin-block: calc(var(--card) * .24) calc(var(--card) * .18); }
+.is-straight .combo-cards > div { translate: 0 calc(var(--mid) * var(--card) * -.12); animation: combo-climb .34s calc(var(--start) + var(--i) * var(--step)) var(--ease) backwards; }
+.is-straight .combo-shake { --jolt: .7; animation: jolt .16s 1.04s; }
+
+/* флеш: вместо линий бежит масть, карты раскрываются веером из одной */
+.is-flush { --start: .26s; --word: .74s; }
+.is-flush .combo-cards > div { translate: 0 calc(var(--mid) * var(--mid) * 2.4%); rotate: calc(var(--mid) * 5deg); animation: combo-fan .5s var(--start) var(--ease) backwards; }
+.is-flush .combo-shake { --jolt: .8; animation: jolt .16s .8s; }
+.combo-stream { position: absolute; inset: 0; display: flex; width: 200%; overflow: hidden; color: var(--ink); mask-image: linear-gradient(#000 14%, rgb(0 0 0 / .1) 36%, rgb(0 0 0 / .1) 64%, #000 86%); }
+.combo-stream { animation: combo-stream 2.2s linear infinite; }
+.combo-stream > div { position: relative; flex: 1; }
+.combo-stream i { position: absolute; width: calc(min(6.4vh, 8vw) * var(--s)); height: calc(min(6.4vh, 8vw) * var(--s)); translate: -50% -50%; rotate: var(--turn); }
+.combo-stream svg, .combo-burst svg { display: block; width: 100%; height: 100%; }
+
+/* фулл-хаус: белая половина с тройкой и чёрная с парой сшибаются */
+.is-full { --tier: 52%; --row: 52%; --card: min(19vh, 8.8vw); --word: .8s; }
+.is-full .cutin-band { background: none; animation: combo-edge .1s .24s backwards; }
+.is-full .cutin-lines { mix-blend-mode: difference; animation: cut-dim .2s .24s backwards; }
+.is-full .cutin-lines path { fill: var(--white); }
+.is-full .cutin-face { animation-delay: .2s; }
+.is-full .combo-text { align-content: stretch; grid-template-rows: var(--row) 1fr auto; gap: 0; padding-bottom: 1.8vh; color: var(--white); }
+.is-full .combo-cards, .is-full strong { align-self: center; }
+.is-full strong { font-size: min(calc(82vw / var(--letters)), 14.5vh); }
+.is-full .combo-names { background: var(--black); }
+.is-full .combo-cards > div { animation: combo-crash-left .2s .34s cubic-bezier(.6, 0, 1, .6) backwards; }
+.is-full .combo-cards > .is-pair { animation-name: combo-crash-right; }
+.is-full .combo-cards > .is-pair:nth-child(4) { margin-left: calc(var(--card) * .16); }
+.is-full .combo-shake { --jolt: 1.7; animation: jolt .26s .54s; }
+.is-full::after { content: ''; position: absolute; inset: 0; background: var(--white); opacity: 0; animation: combo-flash .28s .54s; }
+.combo-half { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--tier) + 1px); background: var(--white); animation: combo-from-left .24s cubic-bezier(.6, 0, 1, .7) backwards; }
+.combo-half.is-low { top: var(--tier); bottom: 0; height: auto; background: var(--black); animation-name: combo-from-right; }
+
+/* каре и сильнее: весь экран, линии фокуса от краёв */
+.is-full-screen { --card: min(24vh, 11vw); --paper: var(--black); --line-ink: var(--white); color: var(--line-ink); }
+.combo-back { position: absolute; inset: -40px; background: var(--paper); animation: cut-open .24s var(--ease) backwards; }
+.combo-focus { position: absolute; inset: -40px; mask-image: radial-gradient(ellipse 62% 60%, transparent 52%, #000 92%); }
+.combo-focus svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--line-ink); animation: combo-focus var(--ms) backwards; }
+.combo-focus svg + svg { animation-name: combo-focus-back; }
+.combo-center { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; text-align: center; transition: transform .2s; }
+.combo.is-leaving .combo-center { transform: scale(1.06); }
+.combo-face { position: relative; width: min(62vw, 76vh); height: 40vh; overflow: hidden; transform: skewY(-5deg); background: var(--black); box-shadow: 0 0 0 6px var(--paper), 0 0 0 9px var(--line-ink); animation: cut-open .24s .1s var(--ease) backwards; }
+.combo-face > div { position: absolute; inset: -14% 0; transform: skewY(5deg); }
+.combo-center .combo-cards { position: relative; margin-top: calc(var(--card) * -.45); }
+.combo-center .card { box-shadow: 0 0 0 max(3px, calc(var(--card) * .026)) var(--black); }
+.combo-center strong { margin-top: 2.6vh; font-size: min(calc(118vw / var(--letters)), 20vh); }
+.combo-center .combo-names { background: none; max-width: 88vw; margin-top: .8vh; }
+
+/* каре: четыре тяжёлых удара */
+.is-quads { --start: .36s; --step: .22s; --word: 1.36s; --jolt: 1.3; }
+.is-quads .combo-cards > div { rotate: calc(var(--mid) * 4deg); translate: 0 calc(var(--mid) * var(--mid) * 2%); }
+.is-quads .combo-shake { animation: jolt .18s .53s, jolt .18s .75s, jolt .18s .97s, jolt .18s 1.19s, jolt .2s 1.44s; }
+
+/* стрит-флеш: масть летит из середины, карты проносятся одна за другой */
+.is-dragon { --start: .4s; --step: .09s; --word: 1.1s; --ink: var(--white); }
+.is-dragon.is-red-suit { --ink: var(--red); }
+.is-dragon .combo-cards > div { translate: 0 calc(var(--mid) * var(--card) * -.07); animation: combo-climb .32s calc(var(--start) + var(--i) * var(--step)) var(--ease) backwards; }
+.is-dragon .combo-shake { --jolt: 1.4; animation: jolt .2s 1.18s; }
+.combo-burst { position: absolute; inset: 0; color: var(--ink); mask-image: radial-gradient(ellipse 48% 54%, transparent 66%, #000 100%); animation: cut-dim .3s .2s backwards; }
+.combo-burst i { position: absolute; left: 50%; top: 46%; width: calc(5vmin * var(--s)); height: calc(5vmin * var(--s)); margin: calc(-2.5vmin * var(--s)); animation: combo-burst 1.1s linear infinite; }
+
+/* роял-флеш: белая щель раскрывается на весь экран, карты встают короной */
+.is-royal { --start: .8s; --step: .13s; --word: 1.66s; --paper: var(--white); --line-ink: var(--black); }
+.is-royal .combo-back { animation: combo-slit .62s backwards; }
+.is-royal .combo-focus, .is-royal .combo-burst { animation: cut-dim .2s .5s backwards; }
+.is-royal .combo-face { animation-delay: .5s; }
+.is-royal .combo-cards { gap: calc(var(--card) * .04); }
+.is-royal .combo-cards > div { translate: 0 calc(var(--mid) * var(--mid) * 5%); rotate: calc(var(--mid) * 8deg); }
+.is-royal .combo-shake { --jolt: 1.7; animation: jolt .26s 1.76s; }
+
+@media (max-width: 699px) and (orientation: portrait) {
+  .combo { --card: min(13vh, calc(112vw / var(--count))); }
+  .combo .cutin-band { height: 58vh; }
+  .combo .cutin-face { width: 100%; height: 48%; clip-path: polygon(0 0, 100% 0, 100% 84%, 0 100%); }
+  .combo-text { inset: 45% 7% 0; }
+  .combo strong { font-size: min(calc(124vw / var(--letters)), 11vh); }
+  .is-straight { --card: min(11vh, 20vw); }
+  .is-full strong { font-size: calc(124vw / var(--letters)); }
+  .is-full { --tier: 72%; --row: 49%; --card: min(12vh, 21vw); }
+  .combo-face { width: 84vw; height: 34vh; }
+  .is-full-screen { --card: min(15vh, calc(104vw / var(--count))); }
+}
+@keyframes combo-face { from { transform: translateX(-105%); animation-timing-function: var(--ease); } 16% { transform: translateX(-1.5%); } to { transform: none; } }
+@keyframes combo-word { from { opacity: 0; transform: skewX(-9deg) scale(2.1); } }
+@keyframes combo-slam { from { opacity: 0; transform: scale(2.8) rotate(9deg); } 40% { opacity: 1; } }
+@keyframes combo-climb { from { opacity: 0; transform: translate(-60vw, 34vh) rotate(-24deg); } 20% { opacity: 1; } }
+@keyframes combo-fan { from { opacity: 0; transform: translateX(calc(var(--mid) * -112%)) rotate(calc(var(--mid) * -5deg)); } 12% { opacity: 1; transform: translateX(calc(var(--mid) * -112%)) rotate(calc(var(--mid) * -5deg)); } }
+@keyframes combo-crash-left { from { transform: translateX(-90vw); } }
+@keyframes combo-crash-right { from { transform: translateX(90vw); } }
+@keyframes combo-from-left { from { transform: translateX(-104%); } }
+@keyframes combo-from-right { from { transform: translateX(104%); } }
+@keyframes combo-edge { from { box-shadow: none; } }
+@keyframes combo-wipe { from { clip-path: inset(-12px 100% -12px 0); } to { clip-path: inset(-12px 0); } }
+@keyframes combo-flash { from { opacity: .85; } to { opacity: 0; } }
+@keyframes combo-stream { to { transform: translateX(-50%); } }
+@keyframes combo-burst { from { opacity: 0; transform: translate(calc(var(--x) * 14vmax), calc(var(--y) * 14vmax)) scale(.3); } 25% { opacity: 1; } to { opacity: 1; transform: translate(calc(var(--x) * 66vmax), calc(var(--y) * 66vmax)) scale(1.7) rotate(var(--turn)); } }
+@keyframes combo-focus { from { opacity: 0; transform: scale(2); animation-timing-function: var(--ease); } 14% { opacity: 1; transform: scale(1.12); animation-timing-function: linear; } to { transform: rotate(4deg); } }
+@keyframes combo-focus-back { from { opacity: 0; transform: scale(2.4); animation-timing-function: var(--ease); } 14% { opacity: 1; transform: scale(1.18); animation-timing-function: steps(12); } to { transform: rotate(-7deg); } }
+@keyframes combo-slit { from { clip-path: inset(50%); animation-timing-function: var(--ease); } 45%, 60% { clip-path: inset(calc(50% - 3px) 0); animation-timing-function: var(--ease); } to { clip-path: inset(0); } }
+@keyframes jolt { 0% { transform: translate(0, calc(var(--jolt) * 11px)); } 30% { transform: translate(calc(var(--jolt) * -7px), calc(var(--jolt) * -6px)); } 60% { transform: translate(calc(var(--jolt) * 4px), calc(var(--jolt) * 3px)); } }
+
+/* ── большая победа ──
+   Акты: взгляд в щели → три рваных кадра (--cuts) → накопление силы (--charge) → удар катаны и взрыв (--hit).
+   Вспышек на весь экран три, на удар, на джекпот и на взрыв, вместе они занимают больше полутора секунд: чаще трёх в секунду опасно при светочувствительной эпилепсии */
+.room.is-quaking { animation: rumble var(--hit) linear, quake 2.3s var(--hit) linear, quake 1s calc(var(--hit) + var(--fuse, 3.1s)) linear; }
+/* победителю надо успеть решить про красное-чёрное, поэтому кнопки остаются поверх */
+.room.is-quaking.is-choosing .controls { position: relative; z-index: 61; background: var(--black); }
+.win { --cuts: .7s; --charge: 1.28s; background: rgb(0 0 0 / .66); }
+.win.is-quick { --cuts: 0s; }
+.win .combo-focus { inset: -80px; mask-image: radial-gradient(ellipse 58% 56%, transparent 48%, #000 90%); }
+.win .combo-focus svg { fill: var(--white); animation: win-focus 3.4s var(--hit) both; }
+.win .combo-focus svg + svg { animation-name: win-focus-back; }
+
+/* взгляд: узкая щель через весь экран, по глазам пробегает блик */
+.win-slit { position: absolute; left: -4%; right: -4%; top: 38%; height: 24%; overflow: hidden; background: var(--black); box-shadow: 0 0 0 5px var(--white); transform: skewY(-4deg); animation: win-slit .8s both; }
+.win-slit > div { position: absolute; inset: -110% 0; transform: skewY(4deg); animation: win-zoom 1s linear; }
+.win-glint { position: absolute; left: 60%; top: 42%; width: 30vmin; height: 30vmin; margin: -15vmin; background: var(--white); clip-path: polygon(50% 0, 53% 47%, 100% 50%, 53% 53%, 50% 100%, 47% 53%, 0 50%, 47% 47%); animation: win-glint .5s .3s both; }
+
+/* три рваных кадра */
+.win-panels { position: absolute; inset: -40px; }
+.win-panel { --in: 0s; position: absolute; left: -4%; right: -4%; top: 0; height: 37%; overflow: hidden; background: var(--black); clip-path: polygon(0 0, 100% 0, 100% 78%, 0 100%); animation: win-in-left .15s calc(var(--cuts) + var(--in)) cubic-bezier(.5, 0, .8, .6) backwards, win-out-left .18s calc(var(--cuts) + .72s) ease-in forwards; }
+.win-panel:nth-child(2) { --in: .14s; top: 31%; clip-path: polygon(0 20%, 100% 0, 100% 80%, 0 100%); animation-name: win-in-right, win-out-right; }
+.win-panel:nth-child(3) { --in: .28s; top: 63%; clip-path: polygon(0 20%, 100% 0, 100% 100%, 0 100%); }
+.win-panel > div { position: absolute; inset: -30% 0; animation: win-zoom 1.8s linear; }
+.win-panel:nth-child(2) > div { inset: -70% -20%; }
+.win-panel:nth-child(3) > div { inset: -130% -45%; }
+
+/* накопление силы: аура вокруг лица, штрихи втягиваются в середину, гул из манги */
+.win-charge { position: absolute; inset: 0; animation: win-charge calc(var(--hit) - var(--charge)) var(--charge) linear both; }
+.win-streaks i { position: absolute; left: 50%; top: 50%; width: calc(9vmax * var(--s)); height: calc(2px + 1.6px * var(--s)); background: var(--white); transform-origin: 0 50%; animation: win-streak .42s calc(var(--charge) + var(--late) - .1s) ease-in both; }
+.win-aura { position: absolute; left: 50%; top: 50%; width: 150vmin; height: 150vmin; margin: -75vmin; overflow: visible; }
+.win-aura path { fill: #5b626d; transform-origin: 0 300px; animation: win-aura .3s steps(3) infinite alternate; }
+.win-aura path:nth-child(2) { fill: var(--white); animation-duration: .24s; animation-direction: alternate-reverse; }
+.win-aura path:nth-child(3) { fill: var(--black); animation-duration: .27s; }
+.win-orb { position: absolute; left: 50%; top: 50%; width: 58vmin; height: 58vmin; margin: -29vmin; overflow: hidden; border-radius: 50%; background: var(--black); box-shadow: 0 0 0 1vmin var(--white); }
+.win-orb > div { position: absolute; inset: 0; animation: win-zoom 1s var(--charge) linear both; }
+.win-go { position: absolute; width: 15vmin; left: 9%; top: 62%; rotate: -10deg; animation: win-go .8s calc(var(--charge) + .02s) both; }
+.win-go:nth-of-type(4) { left: 17%; top: 34%; width: 19vmin; animation-delay: calc(var(--charge) + .12s); }
+.win-go:nth-of-type(5) { left: 8%; top: 8%; width: 24vmin; animation-delay: calc(var(--charge) + .22s); }
+.win-go:nth-of-type(6) { left: auto; right: 9%; top: 68%; rotate: 8deg; animation-delay: calc(var(--charge) + .07s); }
+.win-go:nth-of-type(7) { left: auto; right: 17%; top: 38%; width: 19vmin; rotate: 10deg; animation-delay: calc(var(--charge) + .17s); }
+.win-go:nth-of-type(8) { left: auto; right: 7%; top: 8%; width: 25vmin; rotate: 12deg; animation-delay: calc(var(--charge) + .27s); }
+.win-go svg { animation: win-shiver .09s steps(2) infinite; }
+.win-go svg, .win-don svg { display: block; width: 100%; overflow: visible; fill: none; stroke: var(--black); stroke-width: 25; transform: skewX(-10deg); }
+.win-don svg { flex: 1; width: 0; min-width: 0; }
+.win-go path + path, .win-don path + path { stroke: var(--white); stroke-width: 13; }
+
+/* удар: белая черта, потом чёрный экран разъезжается по разрезу */
+.win-half { position: absolute; inset: -80px; background: var(--black); clip-path: polygon(0 0, 100% 0, 100% 30%, 0 70%); animation: cut-dim .12s backwards, win-split-up .5s calc(var(--hit) + .05s) cubic-bezier(.6, 0, .9, .5) forwards; }
+.win-half.is-low { clip-path: polygon(0 calc(70% - 1px), 100% calc(30% - 1px), 100% 100%, 0 100%); animation-name: cut-dim, win-split-down; }
+.win-slash { position: absolute; left: -10%; top: calc(50% - .9vmin); width: 120%; height: 1.8vmin; background: var(--white); clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%); rotate: var(--cut, -13deg); animation: win-slash .34s calc(var(--hit) - .12s) both; }
+.win-negative { position: absolute; inset: -80px; background: var(--white); mix-blend-mode: difference; opacity: 0; animation: win-negative .13s calc(var(--hit) + .02s) step-end; }
+
+/* взрыв */
+.win-text { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; text-align: center; animation: win-shiver .12s calc(var(--hit) + .1s) steps(2) 14, win-swell 3.2s var(--hit) linear both; }
+.win-text strong { position: relative; font-size: min(38vw, 50vh); line-height: .86; font-weight: 900; letter-spacing: -.04em; transform: skewX(-9deg) rotate(-4deg); }
+.win-text strong i { display: inline-block; font-style: normal; animation: win-word .2s calc(var(--hit) + .04s + var(--late)) cubic-bezier(.5, 0, .9, .5) backwards; }
+.win-text strong::before, .win-text strong::after { content: attr(data-word); position: absolute; inset: 0; z-index: -1; color: var(--red); transform: translate(-.05em, .035em); animation: cut-dim .01s calc(var(--hit) + .52s) backwards, win-split .34s calc(var(--hit) + .52s) steps(3) 6; }
+.win-text strong::after { z-index: -2; color: #6d737c; transform: translate(.05em, -.03em); animation-direction: normal, reverse; }
+.win-text b { margin-top: 2.5vh; padding: 0 .3em; background: var(--white); color: var(--black); font-size: min(12vw, 13vh); line-height: 1.12; font-weight: 900; letter-spacing: -.03em; transform: skewX(-9deg) rotate(-4deg); animation: win-sum .24s calc(var(--hit) + .6s) var(--ease) backwards, win-pulse .36s calc(var(--hit) + 1.55s) var(--ease); }
+.win-text > span { max-width: 88vw; margin-top: 1.6vh; padding: 0 .5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--black); font-size: clamp(20px, 3vw, 44px); font-weight: 700; animation: cut-dim .15s calc(var(--hit) + .9s) backwards; }
+.win-don { position: absolute; right: 2.5%; top: 5%; display: flex; width: 34vmin; rotate: 9deg; animation: win-word .2s calc(var(--hit) + .5s) cubic-bezier(.5, 0, .9, .5) backwards, win-shiver .1s calc(var(--hit) + .7s) steps(2) 8; }
+.win-don path + path { stroke: var(--red); }
+.win-ring { position: absolute; left: 50%; top: 50%; width: 40vmax; height: 40vmax; margin: -20vmax; border: 2.2vmax solid var(--white); border-radius: 50%; opacity: 0; animation: win-ring .8s calc(var(--hit) + .04s + var(--late)) cubic-bezier(.1, .6, .4, 1) backwards; }
+.win-bolts { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--white); stroke-width: 9; stroke-linejoin: bevel; }
+.win-bolts path { stroke-dasharray: 1; opacity: 0; animation: win-bolt .68s calc(var(--hit) + .04s + var(--late)) linear 2; }
+.win-bolts path:nth-child(3n) { stroke: var(--red); stroke-width: 14; }
+.win-shards, .win-sparks, .win-petals { position: absolute; inset: 0; }
+.win-shards i { position: absolute; left: 50%; top: 50%; width: calc(7vmin * var(--s)); height: calc(9vmin * var(--s)); margin: calc(-4vmin * var(--s)); background: linear-gradient(120deg, #fff, #8d949e); opacity: 0; animation: win-shard 1.5s calc(var(--hit) + .05s + var(--late)) cubic-bezier(.1, .7, .5, 1); }
+.win-sparks i { position: absolute; left: 50%; top: 50%; width: calc(4.4vmin * var(--s)); height: calc(4.4vmin * var(--s)); margin: calc(-2.2vmin * var(--s)); opacity: 0; animation: win-spark 1.2s calc(var(--hit) + .05s + var(--late)) cubic-bezier(.15, .6, .5, 1) 2; }
+.win-sparks .is-red { color: var(--red); }
+.win-sparks svg { display: block; width: 100%; height: 100%; }
+/* лепестки сакуры опадают, когда всё уже взорвалось */
+.win-petals i { position: absolute; top: -6vmin; width: calc(1.4vmin + 1vmin * var(--s)); height: calc(1vmin + .7vmin * var(--s)); border-radius: 100% 8% 100% 8%; background: linear-gradient(135deg, #fff, #ffc4cf); opacity: 0; animation: win-petal var(--drop) calc(var(--hit) + .55s + var(--late)) linear; }
+
+@media (max-width: 699px) and (orientation: portrait) {
+  .win { --cut: -24deg; }
+  .win-text strong { font-size: 34vw; }
+  .win-text b { font-size: 17vw; }
+  .win-ring { width: 60vmax; height: 60vmax; margin: -30vmax; }
+  .win-don { width: 58vmin; top: 12%; right: 6%; }
+  .win-go:nth-of-type(4) { left: 12%; top: 84%; }
+  .win-go:nth-of-type(5) { top: 10%; }
+  .win-go:nth-of-type(6) { top: 72%; }
+  .win-go:nth-of-type(7) { right: 12%; top: 86%; }
+  .win-go:nth-of-type(3) { top: 72%; }
+  .win-slit { top: 41%; height: 18%; }
+  .win-orb { width: 66vmin; height: 66vmin; margin: -33vmin; }
+  .win-aura { width: 170vmin; height: 170vmin; margin: -85vmin; }
+}
+@keyframes win-slit { from { clip-path: inset(50% 0); animation-timing-function: var(--ease); } 22%, 86% { clip-path: inset(-10px 0); animation-timing-function: ease-in; } to { clip-path: inset(50% 0); } }
+@keyframes win-glint { from { transform: scale(0) rotate(-50deg); animation-timing-function: var(--ease); } 45% { transform: scale(1) rotate(0); animation-timing-function: ease-in; } to { transform: scale(0) rotate(40deg); } }
+@keyframes win-in-left { from { transform: translateX(-105%); } }
+@keyframes win-in-right { from { transform: translateX(105%); } }
+@keyframes win-out-left { to { transform: translateX(-108%); } }
+@keyframes win-out-right { to { transform: translateX(108%); } }
+@keyframes win-zoom { from { transform: scale(1.02); } to { transform: scale(1.22); } }
+@keyframes win-charge { from { opacity: 0; transform: scale(.55); animation-timing-function: var(--ease); } 22% { opacity: 1; transform: scale(.86); animation-timing-function: ease-in; } 99% { opacity: 1; transform: scale(1.1); } to { opacity: 0; transform: scale(1.1); } }
+@keyframes win-streak { from { opacity: 0; transform: rotate(var(--a)) translateX(75vmax); } 30% { opacity: 1; } to { opacity: 0; transform: rotate(var(--a)) translateX(24vmin) scaleX(.2); } }
+@keyframes win-aura { from { transform: scale(.98, .92) skewX(-3deg); } to { transform: scale(1.03, 1.08) skewX(3deg); } }
+@keyframes win-go { from { opacity: 0; transform: translateY(5vmin) scale(.5); animation-timing-function: var(--ease); } 30% { opacity: 1; transform: none; animation-timing-function: linear; } to { opacity: 1; transform: translateY(-3vmin) scale(1.12); } }
+@keyframes win-slash { from { transform: translateX(-110%); animation-timing-function: cubic-bezier(.6, 0, .9, .6); } 36% { transform: none; } 55% { opacity: 1; transform: none; } to { opacity: 0; transform: scaleY(5); } }
+@keyframes win-split-up { to { transform: translate(-14%, -78%) rotate(-5deg); } }
+@keyframes win-split-down { to { transform: translate(14%, 78%) rotate(-5deg); } }
+@keyframes win-negative { from { opacity: 1; } to { opacity: 0; } }
+@keyframes win-word { from { opacity: 0; transform: rotate(14deg) scale(4.5); } 45% { opacity: 1; } }
+@keyframes win-sum { from { opacity: 0; transform: skewX(-9deg) rotate(8deg) translateY(60vh); } 30% { opacity: 1; } }
+@keyframes win-pulse { from { transform: skewX(-9deg) rotate(-4deg) scale(1.38); } }
+@keyframes win-swell { from { scale: .97; } to { scale: 1.05; } }
+@keyframes win-split { from { transform: translate(-.11em, -.04em); } 50% { transform: translate(.1em, .05em); } to { transform: translate(-.04em, .07em); } }
+@keyframes win-shiver { from { translate: -7px 5px; } to { translate: 7px -6px; } }
+@keyframes win-ring { from { opacity: 1; transform: scale(.05); } 70% { opacity: .9; } to { opacity: 0; transform: scale(4); } }
+@keyframes win-bolt { from { opacity: 1; stroke-dashoffset: 1; } 30% { opacity: 1; stroke-dashoffset: 0; } to { opacity: 0; stroke-dashoffset: 0; } }
+@keyframes win-shard { from { opacity: 1; transform: scale(.3); } 70% { opacity: 1; } to { opacity: 0; transform: translate(calc(var(--x) * 62vmax), calc(var(--y) * 62vmax + 14vmax)) rotate3d(1, .6, .4, calc(var(--turn) * 2)) scale(1.5); } }
+@keyframes win-spark { from { opacity: 1; transform: scale(.2); } 75% { opacity: 1; } to { opacity: 0; transform: translate(calc(var(--x) * 74vmax), calc(var(--y) * 74vmax)) rotate(var(--turn)) scale(1.5); } }
+@keyframes win-petal { from { opacity: 1; transform: translate(0, 0) rotate(0); } 50% { transform: translate(-16vw, 54vh) rotate(var(--turn)) rotateX(140deg); } to { opacity: 1; transform: translate(-44vw, 112vh) rotate(calc(var(--turn) * 1.8)) rotateX(320deg); } }
+@keyframes win-focus { from { opacity: 0; transform: scale(2.4); animation-timing-function: var(--ease); } 8% { opacity: 1; transform: scale(1.1); animation-timing-function: steps(28); } to { transform: scale(1.3) rotate(16deg); } }
+@keyframes win-focus-back { from { opacity: 0; transform: scale(2.8); animation-timing-function: var(--ease); } 8% { opacity: 1; transform: scale(1.2); animation-timing-function: steps(32); } to { transform: scale(1.05) rotate(-20deg); } }
+/* гул нарастает до удара */
+@keyframes rumble {
+  0%, 30% { transform: none; } 36% { transform: translate(-6px, 4px); } 42% { transform: translate(6px, -5px); } 48% { transform: translate(-6px, -4px); } 54% { transform: translate(5px, 5px); } 60% { transform: translate(-5px, 3px); }
+  66% { transform: translate(4px, -4px); } 71% { transform: translate(-6px, 5px); } 76% { transform: translate(7px, -6px); } 81% { transform: translate(-9px, 6px); } 86% { transform: translate(9px, 8px); } 91% { transform: translate(-11px, -8px); } 96% { transform: translate(11px, 9px); } 100% { transform: none; }
+}
+/* удар, вслед ему второй толчок, когда сумма досчитана (62%) */
+@keyframes quake {
+  0%, 100% { transform: none; }
+  2% { transform: translate(-30px, 32px) rotate(-1.8deg) scale(1.05); } 5% { transform: translate(32px, -28px) rotate(1.7deg) scale(1.05); } 8% { transform: translate(-28px, -22px) rotate(-1.5deg) scale(1.04); }
+  12% { transform: translate(26px, 22px) rotate(1.3deg) scale(1.04); } 16% { transform: translate(-22px, 18px) rotate(-1.1deg) scale(1.03); } 20% { transform: translate(20px, -16px) rotate(.9deg) scale(1.03); }
+  25% { transform: translate(-16px, -12px) rotate(-.7deg) scale(1.02); } 30% { transform: translate(13px, 11px) rotate(.5deg) scale(1.02); } 36% { transform: translate(-10px, 8px) rotate(-.4deg) scale(1.01); }
+  43% { transform: translate(8px, -6px) rotate(.3deg); } 50% { transform: translate(-6px, -4px); } 57% { transform: translate(4px, 3px); }
+  61% { transform: translate(0, 22px) scale(1.03); } 65% { transform: translate(-14px, -12px) rotate(-.7deg) scale(1.02); } 69% { transform: translate(12px, 9px) rotate(.5deg) scale(1.01); } 75% { transform: translate(-8px, 5px); } 82% { transform: translate(5px, -4px); } 90% { transform: translate(-3px, 2px); }
+}
+
+/* ── казино поверх куша: --jack — когда надпись срывается помехами в «ДЖЕКПОТ» ── */
+.win { --jack: calc(var(--hit) + 1.4s); --sum: .5s; --reel: .9s; --gold: #ffd23f; --cyan: #27e0ff; --pink: #ff3df0; }
+.win.is-quick { --jack: calc(var(--hit) + .9s); --sum: .25s; --reel: .65s; }
+.win-title { display: grid; justify-items: center; align-items: center; }
+.win-title > strong { grid-area: 1 / 1; }
+.win-kush { animation: win-gone .16s calc(var(--jack) - .14s) steps(2) forwards; }
+.win-text .win-jack { font-size: min(15.6vw, 40vh); animation: win-jack .26s var(--jack) cubic-bezier(.3, 1.9, .5, 1) backwards; }
+.win-text .win-jack::before { color: #7d4300; transform: translate(.035em, .05em); animation: none; }
+.win-text .win-jack::after { display: none; }
+.win-text .win-jack i { background: linear-gradient(#fffbe0 12%, #ffe27a 34%, #ffc01f 52%, #c97a00 56%, #ffd84a 78%, #fff3b0); background-clip: text; -webkit-background-clip: text; color: transparent; padding-right: .05em; margin-right: -.05em; animation: win-hop .5s calc(var(--jack) + .3s + var(--late)) ease-in-out 3; }
+/* цветные двойники надписи: видны только срезами */
+.win-ghost { position: absolute; inset: 0; opacity: 0; mix-blend-mode: screen; color: var(--cyan); animation: win-ghost .3s calc(var(--jack) - .06s) steps(1), win-ghost .26s calc(var(--jack) + .62s) steps(1), win-ghost .3s calc(var(--jack) + 1.25s) steps(1); }
+.win-ghost.is-pink { color: var(--pink); --side: -1; animation-direction: reverse; }
+
+/* сумма на барабанах */
+.win-text b { display: flex; overflow: hidden; white-space: pre; box-shadow: 0 0 0 .05em var(--black), 0 0 0 .09em var(--white); animation: win-sum .24s calc(var(--hit) + var(--sum)) var(--ease) backwards, win-pulse .4s var(--jack) var(--ease), win-gild .01s var(--jack) forwards; }
+.win-reel { display: block; height: 1.12em; overflow: hidden; }
+.win-reel i, .win-reel u { display: block; font-style: normal; text-decoration: none; }
+.win-reel i { transform: translateY(calc(var(--n) * -1.12em)); animation: win-reel calc(var(--reel) * (.5 + .5 * var(--stop))) calc(var(--hit) + var(--sum)) cubic-bezier(.25, .6, .25, 1.03) backwards; }
+
+/* прожекторы и бегущие лампочки по краю экрана; каждая лампочка мигает реже двух раз в секунду */
+.win-beams { position: absolute; inset: 0; animation: cut-dim .2s var(--jack) backwards; }
+.win-beams i { position: absolute; left: 6%; bottom: -12vmax; width: 34vmax; height: 130vmax; margin-left: -17vmax; background: linear-gradient(to top, rgb(255 210 63 / .5), rgb(255 210 63 / 0) 78%); clip-path: polygon(47% 100%, 53% 100%, 100% 0, 0 0); transform-origin: 50% 100%; animation: win-beam 1.1s ease-in-out infinite alternate; }
+.win-beams i:nth-child(2) { left: 35%; animation-duration: .9s; animation-direction: alternate-reverse; }
+.win-beams i:nth-child(3) { left: 65%; animation-duration: 1s; }
+.win-beams i:nth-child(4) { left: 94%; animation-duration: 1.2s; animation-direction: alternate-reverse; }
+.win-bulbs { position: absolute; inset: 0; animation: cut-dim .15s var(--jack) backwards; }
+.win-bulbs i { --lamp: radial-gradient(circle, #fffbe0 0 20%, var(--gold) 34%, rgb(255 170 0 / .35) 48%, transparent 66%); position: absolute; left: 0; right: 0; top: 0; height: 30px; background: var(--lamp) 0 0 / 60px 30px repeat-x, radial-gradient(circle, #8a5a10 0 24%, transparent 34%) 30px 0 / 60px 30px repeat-x, var(--black); animation: win-chase-x .64s steps(2) infinite; }
+.win-bulbs i:nth-child(2) { top: auto; bottom: 0; animation-direction: reverse; }
+.win-bulbs i:nth-child(n + 3) { right: auto; top: 30px; bottom: 30px; width: 30px; height: auto; background: var(--lamp) 0 0 / 30px 60px repeat-y, radial-gradient(circle, #8a5a10 0 24%, transparent 34%) 0 30px / 30px 60px repeat-y, var(--black); animation-name: win-chase-y; animation-direction: reverse; }
+.win-bulbs i:nth-child(4) { left: auto; right: 0; animation-direction: normal; }
+.win-money { position: absolute; inset: 0; width: 100%; height: 100%; }
+.win-gleam { position: absolute; inset: -80px; background: var(--gold); opacity: 0; animation: win-gleam .45s var(--jack) ease-out; }
+
+/* помехи: рывками в начале, на срыве надписи и ближе к концу */
+.win-glitch { position: absolute; inset: 0; }
+.win-tear, .win-block { position: absolute; opacity: 0; animation: win-tear .26s calc(.02s + var(--late)) steps(1), win-tear .34s calc(var(--jack) - .2s + var(--late)) steps(1), win-tear .24s calc(var(--jack) + .62s + var(--late)) steps(1), win-tear .28s calc(var(--jack) + 1.25s + var(--late)) steps(1); }
+.win-tear { left: -10%; width: 120%; -webkit-backdrop-filter: invert(1) hue-rotate(150deg) saturate(3); backdrop-filter: invert(1) hue-rotate(150deg) saturate(3); border-block: 2px solid var(--cyan); border-bottom-color: var(--pink); }
+.win-scan { position: absolute; inset: 0; background: repeating-linear-gradient(rgb(0 0 0 / .3) 0 1px, transparent 1px 4px); }
+.win-scan::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 22vh; background: linear-gradient(transparent, rgb(255 255 255 / .09), transparent); animation: win-roll 1.7s linear infinite; }
+
+@media (max-width: 699px) and (orientation: portrait) {
+  .win-text .win-jack { font-size: 14.6vw; }
+  .win-bulbs i { height: 20px; background-size: 40px 20px; background-position: 0 0, 20px 0, 0 0; animation-name: win-chase-x-sm; }
+  .win-bulbs i:nth-child(n + 3) { width: 20px; height: auto; top: 20px; bottom: 20px; background-size: 20px 40px; background-position: 0 0, 0 20px, 0 0; animation-name: win-chase-y-sm; }
+}
+@keyframes win-gone { from { transform: skewX(-9deg) rotate(-4deg); } 50% { opacity: 1; transform: skewX(24deg) translateX(6vw) scaleY(.7); } to { opacity: 0; transform: skewX(-40deg) translateX(-8vw) scaleY(.2); } }
+@keyframes win-jack { from { opacity: 0; transform: skewX(-9deg) rotate(-4deg) scale(.2, 1.6); } 30% { opacity: 1; } }
+@keyframes win-hop { 40% { transform: translateY(-.13em) rotate(-2deg); } }
+@keyframes win-ghost {
+  0% { opacity: 1; clip-path: inset(8% 0 74% 0); transform: translateX(calc(var(--side, 1) * .16em)); } 20% { opacity: 1; clip-path: inset(58% 0 20% 0); transform: translateX(calc(var(--side, 1) * -.22em)); } 40% { opacity: 1; clip-path: inset(30% 0 52% 0); transform: translateX(calc(var(--side, 1) * .28em)) skewX(20deg); }
+  60% { opacity: 1; clip-path: inset(76% 0 4% 0); transform: translateX(calc(var(--side, 1) * -.12em)); } 80% { opacity: 1; clip-path: inset(0 0 55% 0); transform: translateX(calc(var(--side, 1) * .08em)); } to { opacity: 0; }
+}
+@keyframes win-gild { to { background: var(--gold); } }
+@keyframes win-reel { from { transform: none; } }
+@keyframes win-beam { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+@keyframes win-chase-x { to { background-position: 60px 0, 90px 0, 0 0; } }
+@keyframes win-chase-y { to { background-position: 0 60px, 0 90px, 0 0; } }
+@keyframes win-chase-x-sm { to { background-position: 40px 0, 60px 0, 0 0; } }
+@keyframes win-chase-y-sm { to { background-position: 0 40px, 0 60px, 0 0; } }
+@keyframes win-gleam { from { opacity: .55; } to { opacity: 0; } }
+@keyframes win-tear { 0% { opacity: 1; transform: translateX(var(--slide)); } 25% { opacity: 1; transform: translate(calc(var(--slide) * -.6), var(--jump)); } 50% { opacity: 0; } 65% { opacity: 1; transform: translate(calc(var(--slide) * .4), calc(var(--jump) * -.7)) scaleY(.5); } to { opacity: 0; } }
+@keyframes win-roll { from { transform: translateY(-22vh); } to { transform: translateY(100vh); } }
+
+/* ── компьютер не выдержал: --panic — полезли окна с ошибками, --boom — взрыв ── */
+.win { --panic: calc(var(--hit) + 2.1s); --boom: calc(var(--hit) + 3.1s); animation: cut-dim .15s, win-clear .06s calc(var(--boom) + .02s) forwards; }
+.win.is-quick { --panic: calc(var(--hit) + 1.25s); --boom: calc(var(--hit) + 1.75s); }
+.win-show { position: absolute; inset: 0; animation: win-strain calc(var(--boom) - var(--panic)) var(--panic) ease-in, win-vanish .01s calc(var(--boom) + .02s) forwards; }
+.win-overload, .win-heat, .win-crack, .win-blast { position: absolute; inset: 0; width: 100%; height: 100%; }
+.win-heat { background: radial-gradient(ellipse at center, transparent 42%, rgb(255 60 10 / .75)); animation: cut-dim calc(var(--boom) - var(--panic)) var(--panic) ease-in backwards; }
+.win-error { position: absolute; left: calc(var(--l) * 1%); width: clamp(190px, 21vw, 330px); background: #d6d6d6; color: #000; border: 2px solid; border-color: #fff #555 #555 #fff; box-shadow: 0 0 0 1px #000, 7px 9px 18px rgb(0 0 0 / .6); text-align: left; font-size: clamp(12px, 1.15vw, 17px); line-height: 1.25; animation: win-error .09s calc(var(--panic) + var(--k) * (var(--boom) - var(--panic)) * .82) steps(2) backwards; }
+.win-error p { display: flex; justify-content: space-between; padding: 3px 7px; background: #b3121f; color: #fff; font-weight: 600; }
+.win-error p i { font-style: normal; }
+.win-error div { display: flex; align-items: center; gap: 10px; padding: 11px 11px 7px; }
+.win-error b { flex-shrink: 0; display: grid; place-items: center; width: 1.9em; height: 1.9em; border-radius: 50%; background: #d9121f; color: #fff; font-weight: 900; }
+.win-error u { display: block; width: 74px; margin: 0 auto 9px; padding: 2px 0; border: 2px solid; border-color: #fff #555 #555 #fff; text-align: center; text-decoration: none; }
+.win-crack { fill: none; stroke: #fff; stroke-width: 2.6; animation: cut-dim .01s calc(var(--boom) - .52s) backwards; }
+.win-crack + .win-crack { animation-delay: calc(var(--boom) - .24s); }
+.win-crack path:first-child { stroke: #000; stroke-width: 6; transform: translate(3px, 4px); }
+.win-flare { position: absolute; inset: -80px; background: radial-gradient(circle, #fff 30%, #ffe9a8 60%, #ff9a2e); opacity: 0; animation: win-flare .42s var(--boom) ease-out; }
+/* лазеры из глаз: пока копится сила и перед самым взрывом, где лучи доходят до точек, из которых идут трещины */
+.win-eyes { --from: calc(var(--charge) + .2s); --long: calc(var(--hit) - var(--charge) - .2s); position: absolute; left: 50%; top: 50%; width: 58vmin; height: 58vmin; margin: -29vmin; }
+.win-eyes i { --a: 118deg; --z: 200deg; position: absolute; left: var(--lx, 37%); top: var(--ly, 43%); width: 150vmax; height: calc(3.4vmin * var(--near, 1)); margin-top: calc(-1.7vmin * var(--near, 1)); border-radius: 9vmin; transform-origin: 0 50%; background: linear-gradient(rgb(255 25 45 / 0), #ff192d 26%, #fff 44% 56%, #ff192d 74%, rgb(255 25 45 / 0)); box-shadow: 0 0 5vmin 1vmin rgb(255 25 45 / .5); animation: win-laser var(--long) var(--from) linear both; }
+.win-eyes i:nth-of-type(2) { --a: -58deg; --z: 32deg; left: var(--rx, 63%); top: var(--ry, 43%); }
+.win-eyes b { position: absolute; left: var(--lx, 37%); top: var(--ly, 43%); width: 22vmin; height: 22vmin; margin: -11vmin; scale: var(--near, 1); background: radial-gradient(circle, #fff 12%, #ff3b4b 26%, rgb(255 25 45 / .45) 42%, transparent 68%); animation: win-eye var(--long) calc(var(--from) - .1s) both; }
+.win-eyes b:nth-of-type(2) { left: var(--rx, 63%); top: var(--ry, 43%); }
+.win-final { --from: calc(var(--panic) + (var(--boom) - var(--panic)) * .36); position: absolute; inset: 0; animation: win-final .16s calc(var(--from) - .16s) var(--ease) backwards; }
+.win-final .win-eyes { --from: calc(var(--panic) + (var(--boom) - var(--panic)) * .4); --long: calc((var(--boom) - var(--panic)) * .6); }
+.win-final .win-orb { box-shadow: 0 0 0 1vmin #ff192d, 0 0 9vmin 2vmin rgb(255 25 45 / .6); }
+/* осколки уже улетели, остался дым: просто гаснет */
+.win.is-leaving { opacity: 0; }
+
+@media (max-width: 699px) and (orientation: portrait) {
+  .win-error { left: calc(var(--l) * .56%); width: 50vw; font-size: 13px; }
+  .win-eyes { width: 66vmin; height: 66vmin; margin: -33vmin; }
+}
+@keyframes win-laser { from { transform: rotate(var(--a)) scaleX(0); } 14% { transform: rotate(var(--a)) scale(1, 1.5); } 50% { transform: rotate(calc((var(--a) + var(--z)) / 2)) scale(1, .8); } 86%, to { transform: rotate(var(--z)) scale(1, 1.4); } }
+@keyframes win-eye { from { transform: scale(0); } 16% { transform: scale(1.35); } 30% { transform: scale(.9); } to { transform: scale(1.15); } }
+@keyframes win-final { from { opacity: 0; transform: scale(3); } }
+@keyframes win-clear { to { background: transparent; } }
+@keyframes win-vanish { to { visibility: hidden; } }
+@keyframes win-strain { from { transform: none; } to { transform: scale(1.1) rotate(1.2deg); } }
+@keyframes win-error { from { opacity: 0; transform: scale(.6); } }
+@keyframes win-flare { from { opacity: 1; } 22% { opacity: 1; } to { opacity: 0; } }
+
 /* ── чат ── */
 .chat { grid-area: chat; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--black); }
 .chat-toggle { display: none; }
@@ -387,6 +817,12 @@ button.face:hover { opacity: .82; }
   .room.no-chat { grid-template-columns: minmax(0, 1fr) 0; }
   .room.no-chat .chat { display: none; }
 }
+.mood { display: grid; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--soft); }
+.mood b { font-weight: 500; color: var(--white); }
+.mood-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.mood-bar i { height: 3px; border-radius: 2px; background: var(--line-2); transition: background-color .4s; }
+.mood-bar .is-on { background: var(--white); }
+.mood-note { font-size: 13px; color: var(--mute); }
 .chat-list { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .chat-list::before { content: ''; margin-top: auto; }
 .msg { font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
@@ -436,6 +872,7 @@ button.face:hover { opacity: .82; }
 .toasts { position: fixed; z-index: 200; top: 68px; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); pointer-events: none; }
 .toast { padding: 11px 16px; background: var(--white); color: var(--black); border-radius: var(--r); font-weight: 500; animation: drop .25s var(--ease); }
 .reconnect { position: fixed; z-index: 150; inset: 56px 0 auto; padding: 9px 16px; background: var(--white); color: var(--black); text-align: center; font-weight: 500; }
+@keyframes say-in { from { opacity: 0; transform: translateY(6px); } }
 @keyframes drop { from { transform: translateY(-10px); opacity: 0; } }
 
 /* ── средние экраны ── */
@@ -498,7 +935,7 @@ button.face:hover { opacity: .82; }
 
   .chat { position: fixed; z-index: 40; inset: auto 0 0; height: 48px; border-left: 0; border-top: 1px solid var(--line); }
   .chat.is-open { height: min(70dvh, 520px); border-top-color: var(--line-2); box-shadow: 0 -20px 50px #000; }
-  .chat:not(.is-open) .chat-list, .chat:not(.is-open) .chat-form { display: none; }
+  .chat:not(.is-open) :is(.chat-list, .chat-form, .mood) { display: none; }
   .chat-toggle { display: flex; align-items: center; gap: 10px; min-height: 47px; padding: 0 14px; background: none; border: 0; text-align: left; font-size: 14px; color: var(--soft); }
   .chat-toggle svg { width: 18px; height: 18px; flex-shrink: 0; }
   .chat-toggle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -539,5 +976,9 @@ button.face:hover { opacity: .82; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .win-show > :not(.win-text, .combo-focus), .win-blast, .win-flare, .win-kush, .win-ghost { display: none; }
+  .win, .win.is-quick { animation: none !important; }
+  .room.is-quaking, .win *, .win *::before, .win *::after, .snowcap { animation: none !important; }
+  .cutin-lines path, .combo-stream, .combo-burst i, .combo-shake, .combo::after { animation: none !important; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
