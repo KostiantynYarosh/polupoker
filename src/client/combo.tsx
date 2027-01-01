@@ -24,7 +24,7 @@ import royal from './art/combo/royal.webp';
 /** Картинки: [файл, ширина к высоте] */
 const ART = {
   high: [high, 0.435], 'pair-girls': [pairGirls, 1.449], 'pair-devils': [pairDevils, 1.303], 'set-boys': [setBoys, 1.366], 'set-girls': [setGirls, 0.729], 'set-xmas': [setXmas, 0.5625],
-  straight: [straight, 0.483], 'flush-red': [flushRed, 1.543], 'flush-wind': [flushWind, 1.171], full: [full, 0.65], 'quads-esper': [quadsEsper, 0.655],
+  straight: [straight, 0.699], 'flush-red': [flushRed, 1.543], 'flush-wind': [flushWind, 1.171], full: [full, 0.65], 'quads-esper': [quadsEsper, 0.655],
   'quads-four': [quadsFour, 0.555], 'straight-flush': [straightFlush, 1.018], royal: [royal, 1.76],
 } satisfies Record<string, [string, number]>;
 type ArtId = keyof typeof ART;
@@ -79,6 +79,21 @@ const SNOW = many(34, 1225, (r) => ({ left: `${r() * 104}%`, '--s': 0.5 + r() **
 const BULBS = many(12, 7, (_, i) => ({ '--i': i }));
 const EMBERS = many(26, 1999, (r) => ({ left: `${r() * 66}%`, '--s': 0.4 + r() ** 2 * 1.5, '--turn': `${r() * 300 - 150}deg`, '--late': `${-r() * 3}s`, '--drop': `${1.3 + r() * 1.7}s` }));
 
+const STARS = many(40, 714, (r) => ({ left: `${r() * 100}%`, top: `${r() * 82}%`, '--s': 0.5 + r() ** 2 * 1.3 }));
+const GLITTER = many(34, 505, (r) => ({ left: `${r() * 100}%`, top: `${r() * 70 - 8}%`, '--s': 0.5 + r() ** 2 * 1.3, '--late': `${r() * 1.3}s`, '--drop': `${1.1 + r() * 0.9}s` }));
+const SALUTE = [[45, 15, 1, '#ff6a55'], [93, 74, 1.1, '#66d6ff'], [57, 9, 0.8, '#c9a2ff'], [47, 80, 0.9, '#ffd257'], [97, 42, 0.8, '#9be870'], [72, 92, 0.8, '#ff6a55']].map(([x, y, s, tint], i) => css({ left: `${x}%`, top: `${y}%`, '--s': s, '--tint': tint, '--late': `${1.6 + i * 0.24}s` }));
+
+/** Искры залпа: лучи из центра, к концу их тянет вниз */
+const rays = (count: number, seed: number, reach: number, droop: number) => {
+  const rnd = random(seed);
+  return Array.from({ length: count }, (_, i) => {
+    const a = ((i + rnd() * 0.6) / count) * Math.PI * 2, r = reach * (0.82 + rnd() * 0.18), x = Math.cos(a) * r, y = Math.sin(a) * r;
+    return `M0 0Q${(x * 0.6).toFixed()} ${(y * 0.6).toFixed()} ${x.toFixed()} ${(y + droop).toFixed()}`;
+  }).join('');
+};
+const BLOOM = [rays(26, 41, 480, 40), rays(15, 907, 290, 25)], WILLOW = [rays(46, 1717, 470, 130), rays(26, 303, 300, 90)];
+const Firework = ({ of = BLOOM, className, style }: { of?: string[]; className?: string; style?: CSSProperties }) => <svg className={`c-burst ${className ?? ''}`} style={style} viewBox="-500 -500 1000 1000">{of.map((d) => <path key={d.length} d={d} />)}</svg>;
+
 /** Колесо с восемью рукоятями за спиной чудовища */
 const Wheel = () => (
   <svg className="c-wheel" viewBox="-500 -500 1000 1000">
@@ -118,9 +133,11 @@ const SCENES: Record<SceneId, (suit: string) => ReactNode> = {
   ),
   straight: () => (
     <>
-      <i className="c-stage" />
-      <Box id="straight" />
-      <div className="c-strips">{[0, 1, 2, 3].map((i) => <i key={i} style={css({ '--i': i })} />)}</div>
+      <Bits of={STARS} className="c-stars" />
+      {SALUTE.map((style, i) => <Firework key={i} className="is-far" style={style} />)}
+      <Firework of={WILLOW} className="is-willow" />
+      <Box id="straight"><Art id="straight" /><i className="c-lit" style={{ maskImage: `url(${ART.straight[0]})` }} /></Box>
+      <Bits of={GLITTER} className="c-glitter" />
     </>
   ),
   'flush-red': (suit) => {
@@ -180,7 +197,7 @@ export function Combo({ rank, scene, cards, names, face, leaving }: { rank: numb
         {art}
         <div className="c-text">
           <strong>{lines.map((l) => <b key={l}>{l}</b>)}</strong>
-          <div className="c-cards">{cards.map((c, i) => <div key={c} className={rank === 6 && i > 2 ? 'is-pair' : undefined} style={css({ '--i': i, '--mid': i - (cards.length - 1) / 2 })}><CardView card={c} /></div>)}</div>
+          <div className="c-cards">{cards.map((c, i) => <div key={c} className={rank === 6 && i > 2 ? 'is-pair' : undefined} style={css({ '--i': i, '--mid': i - (cards.length - 1) / 2 })}>{scene === 'straight' && <><i className="c-trail" /><Firework /></>}<CardView card={c} /></div>)}</div>
           <div className="c-who"><div>{face}</div><span>{names}</span></div>
         </div>
       </div>
