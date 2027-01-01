@@ -116,7 +116,13 @@ const SCENES: Record<SceneId, (suit: string) => ReactNode> = {
       <Bits of={SNOW} className="c-snow" />
     </>
   ),
-  straight: () => <div className="c-strips">{[0, 1, 2, 3].map((i) => <i key={i} style={css({ '--i': i })}><Art id="straight" /></i>)}</div>,
+  straight: () => (
+    <>
+      <i className="c-stage" />
+      <Box id="straight" />
+      <div className="c-strips">{[0, 1, 2, 3].map((i) => <i key={i} style={css({ '--i': i })} />)}</div>
+    </>
+  ),
   'flush-red': (suit) => {
     const mask = { maskImage: `url(${ART['flush-red'][0]})` };
     return (
@@ -137,8 +143,13 @@ const SCENES: Record<SceneId, (suit: string) => ReactNode> = {
   ),
   full: () => (
     <>
-      <i className="c-dots" />
-      <Box id="full"><i className="c-coat" /><i className="c-hair" /><Art id="full" className="is-body" /><Art id="full" className="is-bubble" /></Box>
+      <div className="c-frame"><div>
+        <i className="c-dots" />
+        <svg className="c-needles" viewBox="-1000 -1000 2000 2000" preserveAspectRatio="xMidYMid slice"><path d={FOCUS_FAR} /><path d={FOCUS_NEAR} /></svg>
+        <Box id="full"><i className="c-hair" /><Art id="full" className="is-body" /><Art id="full" className="is-bubble" /></Box>
+      </div></div>
+      <i className="c-bars" /><i className="c-bars is-b" />
+      <i className="c-lid" /><i className="c-lid is-b" />
     </>
   ),
   'quads-esper': () => <><Bits of={ROCKS} className="c-rocks" /><Box id="quads-esper"><span className="c-rings"><i /><i /><i /></span><Art id="quads-esper" /></Box></>,
