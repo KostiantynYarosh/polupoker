@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { COMBO_LEAD_MS, COMBO_MS, CUTIN_MS, CUTIN_QUEUE, type Card, type SeatView, type TableView } from '../shared/types';
 import { Blast, Overload } from './blast';
+import { comboCards, kickers, wonBy } from './hands';
 import { Suit } from './icons';
 import { Glitch, MoneyRain, SlotSum } from './jackpot';
 
 // Врезки поверх стола: лицо на олл-ин, очередь сцен и буря на большой выигрыш. Кликам не мешают.
 
-type Scene = { id: number; seat: SeatView } & ({ kind: 'allin' } | { kind: 'combo'; rank: number; names: string; handNo: number; board: Card[] } | { kind: 'win'; quick: boolean });
+type Scene = { id: number; seat: SeatView } & ({ kind: 'allin' } | { kind: 'combo'; rank: number; kicker: boolean; cards: Card[]; names: string; handNo: number } | { kind: 'win'; quick: boolean });
 const LEAVE_MS = 200;
 /** Сцена для рук слабее сета. Короткая: сервер её не ждёт, она помещается в обычную паузу после вскрытия */
 export const WEAK_MS = 2400;
@@ -51,7 +52,12 @@ function newScenes(was: TableView, view: TableView, start: Start | null): Scene[
     const top = winners[0];
     const lucky = start && bigWinner(view, start);
     // слабая рука и куш вместе в паузу не влезают: показываем куш
-    if (top && (COMBO_MS[top.handRank!] || !lucky)) out.push({ id: ++sceneId, kind: 'combo', seat: top, rank: top.handRank!, handNo: view.handNo, board: view.board, names: list.format(winners.filter((s) => s.handName === top.handName).map((s) => s.name)) });
+    const by = top && wonBy(top, view.seats, view.board);
+    // комбинация целиком на столе: она есть у всех, поэтому вместо неё сцена про кикер. Если и кикеры со стола, показывать нечего
+    if (top && by !== 'board' && (COMBO_MS[top.handRank!] || !lucky)) {
+      const kicker = by !== 'hand', level = (s: SeatView) => s.handName + (kicker ? kickers(s, view.board).map((c) => c[0]).join('') : '');
+      out.push({ id: ++sceneId, kind: 'combo', seat: top, rank: kicker ? 0 : top.handRank!, kicker, cards: kicker ? [by] : comboCards(top, view.board), handNo: view.handNo, names: list.format(winners.filter((s) => level(s) === level(top)).map((s) => s.name)) });
+    }
     if (lucky) out.push({ id: ++sceneId, kind: 'win', seat: lucky, quick: lucky.handRank === null });
   }
   return out;

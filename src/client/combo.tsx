@@ -50,13 +50,6 @@ export function loadArt() {
   if (!kept.length) for (const [src] of Object.values(ART)) { const i = new Image(); i.src = src; kept.push(i); }
 }
 
-const RANKS = '23456789TJQKA';
-/** Карты для слабых рук: сервер присылает их только начиная с сета */
-export function weakCards(rank: number, hand: (Card | null)[]): Card[] {
-  const cards = hand.filter((c): c is Card => !!c).sort((a, b) => RANKS.indexOf(b[0]) - RANKS.indexOf(a[0]));
-  return rank === 0 ? cards.slice(0, 1) : cards.filter((c) => cards.filter((x) => x[0] === c[0]).length === 2).slice(0, rank * 2);
-}
-
 const css = (style: Record<string, string | number>) => style as CSSProperties;
 const many = (count: number, seed: number, make: (rnd: () => number, i: number) => Record<string, string | number>) => {
   const rnd = random(seed);
@@ -186,8 +179,9 @@ const SCENES: Record<SceneId, (suit: string) => ReactNode> = {
 /** Какая сцена будет в этой раздаче */
 export const sceneOf = (rank: number, handNo: number): SceneId => COMBOS[rank][1][handNo % COMBOS[rank][1].length];
 
-export function Combo({ rank, scene, cards, names, face, leaving }: { rank: number; scene: SceneId; cards: Card[]; names: string; face: ReactNode; leaving: boolean }) {
-  const lines = COMBOS[rank][0], suit = cards[0]?.[1] ?? 's';
+/** kicker — комбинация лежала на столе, решил кикер: сцена та же, что у старшей карты, но с другим словом */
+export function Combo({ rank, scene, kicker, cards, names, face, leaving }: { rank: number; scene: SceneId; kicker?: boolean; cards: Card[]; names: string; face: ReactNode; leaving: boolean }) {
+  const lines = kicker ? ['КИКЕР'] : COMBOS[rank][0], suit = cards[0]?.[1] ?? 's';
   const art = useMemo(() => SCENES[scene](suit), [scene, suit]);
   const vars = css({ '--ms': `${COMBO_MS[rank] ?? WEAK_MS}ms`, '--letters': Math.max(...lines.map((l) => l.length)), '--count': Math.max(cards.length, 1), '--suit': suit === 'h' || suit === 'd' ? 'var(--red-ink)' : 'var(--black)' });
   return (

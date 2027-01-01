@@ -4,7 +4,7 @@ import { cardName } from '../shared/cards';
 import { DEBT_PERCENT, GAMBLE_BACK, MAX_SEATS, type ActionMsg, type Award, type AwardKind, type Card, type JokerColor, type LogEntry, type Mood, type ResultsView, type SeatView, type Settings, type TableView } from '../shared/types';
 import { DEALER_NAME } from '../shared/characters';
 import { Avatar, CardView, ConfirmButton, JokerCard, RelayVideo, Video, Wordmark, fmt, useNow } from './components';
-import { Combo, loadArt, sceneOf, weakCards } from './combo';
+import { Combo, loadArt, sceneOf } from './combo';
 import { Homura } from './homura';
 import { BigWin, CutIn, useScene, winHit } from './scenes';
 import { SnowCap, Snowfall } from './snow';
@@ -237,7 +237,7 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
         dealer={<Homura mood={me ? me.mood : null} spoken={spoken} clockOffset={clockOffset} busy={!!scene} bored={view.paused || waiting} />} />
 
       {scene?.kind === 'allin' && <CutIn key={scene.id} name={scene.seat.name} leaving={leaving} face={sceneFace(scene.seat)} />}
-      {scene?.kind === 'combo' && <Combo key={scene.id} rank={scene.rank} scene={sceneOf(scene.rank, scene.handNo)} cards={scene.rank > 2 ? scene.seat.comboCards : weakCards(scene.rank, [...scene.seat.cards, ...scene.board])} names={scene.names} leaving={leaving} face={sceneFace(scene.seat)} />}
+      {scene?.kind === 'combo' && <Combo key={scene.id} rank={scene.rank} scene={sceneOf(scene.rank, scene.handNo)} kicker={scene.kicker} cards={scene.cards} names={scene.names} leaving={leaving} face={sceneFace(scene.seat)} />}
 
       {win && <BigWin key={win.id} name={win.seat.name} amount={win.seat.won} quick={win.quick} leaving={leaving} face={sceneFace(win.seat)} />}
 
