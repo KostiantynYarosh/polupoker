@@ -30,7 +30,7 @@
 
 /* ── старшая карта: сидит в худи и думает, карта ждёт рубашкой вверх и переворачивается на месте ── */
 .c-high { --bg: #dcd6f5; --fg: #1d1a33; --card: min(25vh, 15vw); --word: 1.24s; }
-.c-high .c-box { left: 14vw; height: 100vh; transform-origin: 50% 100%; animation: c-in-bottom .55s .08s var(--ease) backwards, c-sigh 1.7s .6s ease-in-out infinite alternate; }
+.c-high .c-box { left: 14vw; height: 100vh; transform-origin: 50% 100%; animation: c-in-bottom .55s .08s var(--ease) backwards, c-sigh 1.7s .64s ease-in-out infinite alternate; }
 .c-think { position: absolute; left: -47%; top: 5%; display: flex; gap: 1.6vh; padding: 2.6vh 2.8vh; border-radius: 9vh; background: var(--white); box-shadow: 0 0 0 4px var(--fg); transform-origin: 100% 100%; animation: c-pop .22s .38s var(--bounce) backwards; }
 .c-think::after { content: ''; position: absolute; right: -1.6vh; bottom: -2.4vh; width: 2.4vh; height: 2.4vh; border-radius: 50%; background: var(--white); box-shadow: 0 0 0 4px var(--fg); }
 .c-think i { width: 2vh; height: 2vh; border-radius: 50%; background: var(--fg); animation: c-pop .18s .52s var(--bounce) backwards; }
@@ -40,7 +40,8 @@
 .c-high .c-cards > div { position: relative; rotate: -7deg; transform-style: preserve-3d; animation: c-bulb .26s .22s var(--bounce) backwards, c-flip .5s 1s backwards; }
 .c-high .c-cards > div::after { content: ''; position: absolute; inset: 0; border-radius: calc(var(--card) * .075); background: var(--fg); box-shadow: inset 0 0 0 calc(var(--card) * .045) var(--fg), inset 0 0 0 calc(var(--card) * .06) var(--white); transform: rotateY(180deg); backface-visibility: hidden; }
 .c-high .c-cards .card { backface-visibility: hidden; }
-@keyframes c-sigh { from { transform: rotate(-.9deg) scaleY(.994); } to { transform: rotate(1.1deg) scaleY(1.008); } }
+/* покачивания начинаются из покоя: если начать сразу с наклона, картинка дёрнется в конце выезда */
+@keyframes c-sigh { to { transform: rotate(1.4deg) scaleY(1.01); } }
 @keyframes c-flip { from { transform: rotateY(180deg); animation-timing-function: cubic-bezier(.5, 0, .8, .5); } 45% { transform: translateY(-3vh) rotateY(90deg) scale(1.1); animation-timing-function: cubic-bezier(.2, .5, .4, 1); } 80% { transform: rotateY(-9deg); animation-timing-function: ease-in-out; } }
 
 /* ── пара, школьницы: прибегают с двух сторон, сталкиваются плечами, из середины летят сердечки ── */
@@ -102,7 +103,7 @@
 .c-set-girls { --bg: #ffd633; --fg: #182047; --card: min(23vh, 12vw); --t0: .2s; --step: .3s; --word: 1.3s; }
 .c-set-girls .c-text { inset: 0 auto 0 3vw; }
 .c-set-girls .c-box { left: auto; right: -1.5vw; height: min(97vh, 46vw); }
-.c-set-girls .c-box > .c-art { transform-origin: 50% 90%; animation: c-jump .5s 1.12s var(--bounce) backwards, c-groove .9s 1.7s ease-in-out infinite alternate; }
+.c-set-girls .c-box > .c-art { transform-origin: 50% 100%; animation: c-jump .5s 1.12s backwards, c-groove .9s 1.7s ease-in-out infinite alternate; }
 .c-shots i { position: absolute; left: -37%; top: 2%; width: 68%; aspect-ratio: .729; padding: 1.4vh 1.4vh 5vh; background: var(--white); box-shadow: 0 1vh 3vh rgb(60 40 0 / .35); rotate: -9deg; animation: c-shot .22s .2s var(--ease) backwards; }
 .c-shots i:nth-child(2) { left: -34%; top: 42%; rotate: 6deg; animation-delay: .5s; }
 .c-shots i:nth-child(3) { left: 31%; top: 3%; rotate: 8deg; animation-delay: .8s; }
@@ -111,8 +112,8 @@
 .c-shots i:nth-child(3) b { background-color: #b9a4f0; background-position: 92% 5%; animation-delay: .82s; }
 @keyframes c-shot { from { opacity: 0; transform: scale(1.7); } }
 @keyframes c-expose { from { filter: brightness(5); } }
-@keyframes c-jump { from { transform: translateY(70vh) scale(.5) rotate(-14deg); } }
-@keyframes c-groove { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+@keyframes c-jump { from { transform: translateY(105%); animation-timing-function: cubic-bezier(.2, .6, .4, 1); } 45% { transform: scaleY(1.07); animation-timing-function: ease-in-out; } 74% { transform: scaleY(.97); animation-timing-function: ease-in-out; } }
+@keyframes c-groove { to { transform: rotate(2.4deg); } }
 
 /* ── сет, новогодние: картинка обрезана со всех сторон, поэтому это окно. Камера едет от нижней девушки к верхней,
    загорается гирлянда, карты спускаются на нитках, как игрушки ── */
@@ -266,7 +267,7 @@
 @keyframes c-emerge { from { filter: brightness(0); } 40% { filter: brightness(.12); } }
 @keyframes c-sketch { 0% { transform: none; } 33% { transform: translate(.25%, -.2%) rotate(.25deg); } 66% { transform: translate(-.2%, .15%) rotate(-.2deg); } }
 @keyframes c-halo { from { transform: translateY(-60vh) rotate(-30deg); } 62% { transform: none; animation-timing-function: ease-out; } 78% { transform: translateY(-5vh) rotate(7deg); animation-timing-function: ease-in; } }
-@keyframes c-swing { from { transform: rotate(-3deg); } to { transform: rotate(4deg) translateY(-.8vh); } }
+@keyframes c-swing { to { transform: rotate(6deg) translateY(-.8vh); } }
 @keyframes c-beam { from { transform: scaleX(0); } }
 @keyframes c-spark { from { opacity: 0; transform: scale(.3); } 20% { opacity: 1; } to { opacity: 0; transform: translate(calc(var(--x) * 60vmax), calc(var(--y) * 60vmax)) rotate(var(--turn)) scale(1.5); } }
 
