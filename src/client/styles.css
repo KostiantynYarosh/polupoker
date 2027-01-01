@@ -444,131 +444,9 @@ button.face:hover { opacity: .82; }
   .cutin-text b { display: block; }
 }
 
-/* ── врезка с комбинацией на вскрытии ──
-   --start и --step: когда падает первая карта и сколько до следующей, --word: когда бьёт надпись, --ms: длина всей сцены */
-.combo { --start: .34s; --step: .15s; --word: .82s; --card: min(19vh, 9vw); --ink: var(--black); --jolt: 1; }
-.combo.is-red-suit { --ink: var(--red-ink); }
-.combo-shake { position: absolute; inset: 0; }
-.combo .cutin-band { top: 46%; height: clamp(214px, 50vh, 560px); }
-.combo .cutin-face { width: 41%; animation: combo-face var(--ms) linear backwards; }
-.combo-text { position: absolute; inset: 0 5% 0 38%; display: grid; align-content: center; justify-items: center; gap: 1.6vh; text-align: center; }
-.combo strong { font-size: min(calc(84vw / var(--letters)), 19vh); line-height: .95; font-weight: 900; letter-spacing: -.04em; white-space: nowrap; transform: skewX(-9deg); animation: combo-word .2s var(--word) var(--ease) backwards; }
-.combo-names { max-width: 100%; padding: 0 .5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--white); font-size: clamp(18px, 2.2vw, 34px); font-weight: 600; animation: cut-dim .2s calc(var(--word) + .1s) backwards; }
-.combo-cards { display: flex; justify-content: center; gap: calc(var(--card) * .1); }
-.combo-cards > div { animation: combo-slam .18s calc(var(--start) + var(--i) * var(--step)) cubic-bezier(.5, 0, .9, .5) backwards; }
-.combo .card { --h: var(--card); border: 0; box-shadow: 0 0 0 max(2px, calc(var(--card) * .022)) var(--black); animation: none; }
-
-/* сет: полоса собирается из трёх ударов с разных сторон, потом три карты */
-.is-set .cutin-band { background: none; animation: combo-edge .1s .34s backwards; }
-.is-set .cutin-lines { animation: cut-dim .2s .34s backwards; }
-.is-set .cutin-face { animation-delay: .2s; }
-.is-set { --card: min(21vh, 11vw); --start: .5s; --step: .17s; --word: 1.06s; }
-.is-set .combo-shake { animation: jolt .16s .66s, jolt .16s .83s, jolt .16s 1s; }
-.combo-cut { position: absolute; left: 0; right: 0; top: 0; height: 33.5%; background: var(--white); animation: combo-from-left .2s var(--ease) backwards; }
-.combo-cut:nth-of-type(2) { top: 33.3%; animation-name: combo-from-right; animation-delay: .1s; }
-.combo-cut:nth-of-type(3) { top: 66.6%; animation-delay: .2s; }
-
-/* стрит: полоса растёт вслед за картами, карты встают ступеньками вверх */
-.is-straight { --card: min(16vh, 8.6vw); --start: .16s; --step: .13s; --word: .98s; }
-.is-straight .cutin-band { animation: combo-wipe .8s linear backwards; }
-.is-straight .combo-cards { margin-block: calc(var(--card) * .24) calc(var(--card) * .18); }
-.is-straight .combo-cards > div { translate: 0 calc(var(--mid) * var(--card) * -.12); animation: combo-climb .34s calc(var(--start) + var(--i) * var(--step)) var(--ease) backwards; }
-.is-straight .combo-shake { --jolt: .7; animation: jolt .16s 1.04s; }
-
-/* флеш: вместо линий бежит масть, карты раскрываются веером из одной */
-.is-flush { --start: .26s; --word: .74s; }
-.is-flush .combo-cards > div { translate: 0 calc(var(--mid) * var(--mid) * 2.4%); rotate: calc(var(--mid) * 5deg); animation: combo-fan .5s var(--start) var(--ease) backwards; }
-.is-flush .combo-shake { --jolt: .8; animation: jolt .16s .8s; }
-.combo-stream { position: absolute; inset: 0; display: flex; width: 200%; overflow: hidden; color: var(--ink); mask-image: linear-gradient(#000 14%, rgb(0 0 0 / .1) 36%, rgb(0 0 0 / .1) 64%, #000 86%); }
-.combo-stream { animation: combo-stream 2.2s linear infinite; }
-.combo-stream > div { position: relative; flex: 1; }
-.combo-stream i { position: absolute; width: calc(min(6.4vh, 8vw) * var(--s)); height: calc(min(6.4vh, 8vw) * var(--s)); translate: -50% -50%; rotate: var(--turn); }
-.combo-stream svg, .combo-burst svg { display: block; width: 100%; height: 100%; }
-
-/* фулл-хаус: белая половина с тройкой и чёрная с парой сшибаются */
-.is-full { --tier: 52%; --row: 52%; --card: min(19vh, 8.8vw); --word: .8s; }
-.is-full .cutin-band { background: none; animation: combo-edge .1s .24s backwards; }
-.is-full .cutin-lines { mix-blend-mode: difference; animation: cut-dim .2s .24s backwards; }
-.is-full .cutin-lines path { fill: var(--white); }
-.is-full .cutin-face { animation-delay: .2s; }
-.is-full .combo-text { align-content: stretch; grid-template-rows: var(--row) 1fr auto; gap: 0; padding-bottom: 1.8vh; color: var(--white); }
-.is-full .combo-cards, .is-full strong { align-self: center; }
-.is-full strong { font-size: min(calc(82vw / var(--letters)), 14.5vh); }
-.is-full .combo-names { background: var(--black); }
-.is-full .combo-cards > div { animation: combo-crash-left .2s .34s cubic-bezier(.6, 0, 1, .6) backwards; }
-.is-full .combo-cards > .is-pair { animation-name: combo-crash-right; }
-.is-full .combo-cards > .is-pair:nth-child(4) { margin-left: calc(var(--card) * .16); }
-.is-full .combo-shake { --jolt: 1.7; animation: jolt .26s .54s; }
-.is-full::after { content: ''; position: absolute; inset: 0; background: var(--white); opacity: 0; animation: combo-flash .28s .54s; }
-.combo-half { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--tier) + 1px); background: var(--white); animation: combo-from-left .24s cubic-bezier(.6, 0, 1, .7) backwards; }
-.combo-half.is-low { top: var(--tier); bottom: 0; height: auto; background: var(--black); animation-name: combo-from-right; }
-
-/* каре и сильнее: весь экран, линии фокуса от краёв */
-.is-full-screen { --card: min(24vh, 11vw); --paper: var(--black); --line-ink: var(--white); color: var(--line-ink); }
-.combo-back { position: absolute; inset: -40px; background: var(--paper); animation: cut-open .24s var(--ease) backwards; }
+/* линии фокуса от краёв экрана */
 .combo-focus { position: absolute; inset: -40px; mask-image: radial-gradient(ellipse 62% 60%, transparent 52%, #000 92%); }
-.combo-focus svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--line-ink); animation: combo-focus var(--ms) backwards; }
-.combo-focus svg + svg { animation-name: combo-focus-back; }
-.combo-center { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; text-align: center; transition: transform .2s; }
-.combo.is-leaving .combo-center { transform: scale(1.06); }
-.combo-face { position: relative; width: min(62vw, 76vh); height: 40vh; overflow: hidden; transform: skewY(-5deg); background: var(--black); box-shadow: 0 0 0 6px var(--paper), 0 0 0 9px var(--line-ink); animation: cut-open .24s .1s var(--ease) backwards; }
-.combo-face > div { position: absolute; inset: -14% 0; transform: skewY(5deg); }
-.combo-center .combo-cards { position: relative; margin-top: calc(var(--card) * -.45); }
-.combo-center .card { box-shadow: 0 0 0 max(3px, calc(var(--card) * .026)) var(--black); }
-.combo-center strong { margin-top: 2.6vh; font-size: min(calc(118vw / var(--letters)), 20vh); }
-.combo-center .combo-names { background: none; max-width: 88vw; margin-top: .8vh; }
-
-/* каре: четыре тяжёлых удара */
-.is-quads { --start: .36s; --step: .22s; --word: 1.36s; --jolt: 1.3; }
-.is-quads .combo-cards > div { rotate: calc(var(--mid) * 4deg); translate: 0 calc(var(--mid) * var(--mid) * 2%); }
-.is-quads .combo-shake { animation: jolt .18s .53s, jolt .18s .75s, jolt .18s .97s, jolt .18s 1.19s, jolt .2s 1.44s; }
-
-/* стрит-флеш: масть летит из середины, карты проносятся одна за другой */
-.is-dragon { --start: .4s; --step: .09s; --word: 1.1s; --ink: var(--white); }
-.is-dragon.is-red-suit { --ink: var(--red); }
-.is-dragon .combo-cards > div { translate: 0 calc(var(--mid) * var(--card) * -.07); animation: combo-climb .32s calc(var(--start) + var(--i) * var(--step)) var(--ease) backwards; }
-.is-dragon .combo-shake { --jolt: 1.4; animation: jolt .2s 1.18s; }
-.combo-burst { position: absolute; inset: 0; color: var(--ink); mask-image: radial-gradient(ellipse 48% 54%, transparent 66%, #000 100%); animation: cut-dim .3s .2s backwards; }
-.combo-burst i { position: absolute; left: 50%; top: 46%; width: calc(5vmin * var(--s)); height: calc(5vmin * var(--s)); margin: calc(-2.5vmin * var(--s)); animation: combo-burst 1.1s linear infinite; }
-
-/* роял-флеш: белая щель раскрывается на весь экран, карты встают короной */
-.is-royal { --start: .8s; --step: .13s; --word: 1.66s; --paper: var(--white); --line-ink: var(--black); }
-.is-royal .combo-back { animation: combo-slit .62s backwards; }
-.is-royal .combo-focus, .is-royal .combo-burst { animation: cut-dim .2s .5s backwards; }
-.is-royal .combo-face { animation-delay: .5s; }
-.is-royal .combo-cards { gap: calc(var(--card) * .04); }
-.is-royal .combo-cards > div { translate: 0 calc(var(--mid) * var(--mid) * 5%); rotate: calc(var(--mid) * 8deg); }
-.is-royal .combo-shake { --jolt: 1.7; animation: jolt .26s 1.76s; }
-
-@media (max-width: 699px) and (orientation: portrait) {
-  .combo { --card: min(13vh, calc(112vw / var(--count))); }
-  .combo .cutin-band { height: 58vh; }
-  .combo .cutin-face { width: 100%; height: 48%; clip-path: polygon(0 0, 100% 0, 100% 84%, 0 100%); }
-  .combo-text { inset: 45% 7% 0; }
-  .combo strong { font-size: min(calc(124vw / var(--letters)), 11vh); }
-  .is-straight { --card: min(11vh, 20vw); }
-  .is-full strong { font-size: calc(124vw / var(--letters)); }
-  .is-full { --tier: 72%; --row: 49%; --card: min(12vh, 21vw); }
-  .combo-face { width: 84vw; height: 34vh; }
-  .is-full-screen { --card: min(15vh, calc(104vw / var(--count))); }
-}
-@keyframes combo-face { from { transform: translateX(-105%); animation-timing-function: var(--ease); } 16% { transform: translateX(-1.5%); } to { transform: none; } }
-@keyframes combo-word { from { opacity: 0; transform: skewX(-9deg) scale(2.1); } }
-@keyframes combo-slam { from { opacity: 0; transform: scale(2.8) rotate(9deg); } 40% { opacity: 1; } }
-@keyframes combo-climb { from { opacity: 0; transform: translate(-60vw, 34vh) rotate(-24deg); } 20% { opacity: 1; } }
-@keyframes combo-fan { from { opacity: 0; transform: translateX(calc(var(--mid) * -112%)) rotate(calc(var(--mid) * -5deg)); } 12% { opacity: 1; transform: translateX(calc(var(--mid) * -112%)) rotate(calc(var(--mid) * -5deg)); } }
-@keyframes combo-crash-left { from { transform: translateX(-90vw); } }
-@keyframes combo-crash-right { from { transform: translateX(90vw); } }
-@keyframes combo-from-left { from { transform: translateX(-104%); } }
-@keyframes combo-from-right { from { transform: translateX(104%); } }
-@keyframes combo-edge { from { box-shadow: none; } }
-@keyframes combo-wipe { from { clip-path: inset(-12px 100% -12px 0); } to { clip-path: inset(-12px 0); } }
-@keyframes combo-flash { from { opacity: .85; } to { opacity: 0; } }
-@keyframes combo-stream { to { transform: translateX(-50%); } }
-@keyframes combo-burst { from { opacity: 0; transform: translate(calc(var(--x) * 14vmax), calc(var(--y) * 14vmax)) scale(.3); } 25% { opacity: 1; } to { opacity: 1; transform: translate(calc(var(--x) * 66vmax), calc(var(--y) * 66vmax)) scale(1.7) rotate(var(--turn)); } }
-@keyframes combo-focus { from { opacity: 0; transform: scale(2); animation-timing-function: var(--ease); } 14% { opacity: 1; transform: scale(1.12); animation-timing-function: linear; } to { transform: rotate(4deg); } }
-@keyframes combo-focus-back { from { opacity: 0; transform: scale(2.4); animation-timing-function: var(--ease); } 14% { opacity: 1; transform: scale(1.18); animation-timing-function: steps(12); } to { transform: rotate(-7deg); } }
-@keyframes combo-slit { from { clip-path: inset(50%); animation-timing-function: var(--ease); } 45%, 60% { clip-path: inset(calc(50% - 3px) 0); animation-timing-function: var(--ease); } to { clip-path: inset(0); } }
+.combo-focus svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 @keyframes jolt { 0% { transform: translate(0, calc(var(--jolt) * 11px)); } 30% { transform: translate(calc(var(--jolt) * -7px), calc(var(--jolt) * -6px)); } 60% { transform: translate(calc(var(--jolt) * 4px), calc(var(--jolt) * 3px)); } }
 
 /* ── большая победа ──
@@ -783,24 +661,14 @@ button.face:hover { opacity: .82; }
 .win-crack + .win-crack { animation-delay: calc(var(--boom) - .24s); }
 .win-crack path:first-child { stroke: #000; stroke-width: 6; transform: translate(3px, 4px); }
 .win-flare { position: absolute; inset: -80px; background: radial-gradient(circle, #fff 30%, #ffe9a8 60%, #ff9a2e); opacity: 0; animation: win-flare .42s var(--boom) ease-out; }
-/* лазеры из глаз: пока копится сила и перед самым взрывом, где лучи доходят до точек, из которых идут трещины */
-.win-eyes { --from: calc(var(--charge) + .2s); --long: calc(var(--hit) - var(--charge) - .2s); position: absolute; left: 50%; top: 50%; width: 58vmin; height: 58vmin; margin: -29vmin; }
-.win-eyes i { --a: 118deg; --z: 200deg; position: absolute; left: var(--lx, 37%); top: var(--ly, 43%); width: 150vmax; height: calc(3.4vmin * var(--near, 1)); margin-top: calc(-1.7vmin * var(--near, 1)); border-radius: 9vmin; transform-origin: 0 50%; background: linear-gradient(rgb(255 25 45 / 0), #ff192d 26%, #fff 44% 56%, #ff192d 74%, rgb(255 25 45 / 0)); box-shadow: 0 0 5vmin 1vmin rgb(255 25 45 / .5); animation: win-laser var(--long) var(--from) linear both; }
-.win-eyes i:nth-of-type(2) { --a: -58deg; --z: 32deg; left: var(--rx, 63%); top: var(--ry, 43%); }
-.win-eyes b { position: absolute; left: var(--lx, 37%); top: var(--ly, 43%); width: 22vmin; height: 22vmin; margin: -11vmin; scale: var(--near, 1); background: radial-gradient(circle, #fff 12%, #ff3b4b 26%, rgb(255 25 45 / .45) 42%, transparent 68%); animation: win-eye var(--long) calc(var(--from) - .1s) both; }
-.win-eyes b:nth-of-type(2) { left: var(--rx, 63%); top: var(--ry, 43%); }
 .win-final { --from: calc(var(--panic) + (var(--boom) - var(--panic)) * .36); position: absolute; inset: 0; animation: win-final .16s calc(var(--from) - .16s) var(--ease) backwards; }
-.win-final .win-eyes { --from: calc(var(--panic) + (var(--boom) - var(--panic)) * .4); --long: calc((var(--boom) - var(--panic)) * .6); }
 .win-final .win-orb { box-shadow: 0 0 0 1vmin #ff192d, 0 0 9vmin 2vmin rgb(255 25 45 / .6); }
 /* осколки уже улетели, остался дым: просто гаснет */
 .win.is-leaving { opacity: 0; }
 
 @media (max-width: 699px) and (orientation: portrait) {
   .win-error { left: calc(var(--l) * .56%); width: 50vw; font-size: 13px; }
-  .win-eyes { width: 66vmin; height: 66vmin; margin: -33vmin; }
 }
-@keyframes win-laser { from { transform: rotate(var(--a)) scaleX(0); } 14% { transform: rotate(var(--a)) scale(1, 1.5); } 50% { transform: rotate(calc((var(--a) + var(--z)) / 2)) scale(1, .8); } 86%, to { transform: rotate(var(--z)) scale(1, 1.4); } }
-@keyframes win-eye { from { transform: scale(0); } 16% { transform: scale(1.35); } 30% { transform: scale(.9); } to { transform: scale(1.15); } }
 @keyframes win-final { from { opacity: 0; transform: scale(3); } }
 @keyframes win-clear { to { background: transparent; } }
 @keyframes win-vanish { to { visibility: hidden; } }
@@ -979,6 +847,6 @@ button.face:hover { opacity: .82; }
   .win-show > :not(.win-text, .combo-focus), .win-blast, .win-flare, .win-kush, .win-ghost { display: none; }
   .win, .win.is-quick { animation: none !important; }
   .room.is-quaking, .win *, .win *::before, .win *::after, .snowcap { animation: none !important; }
-  .cutin-lines path, .combo-stream, .combo-burst i, .combo-shake, .combo::after { animation: none !important; }
+  .cutin-lines path { animation: none !important; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

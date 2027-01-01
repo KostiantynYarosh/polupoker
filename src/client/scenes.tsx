@@ -1,26 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { COMBO_LEAD_MS, COMBO_MS, CUTIN_MS, CUTIN_QUEUE, type Card, type SeatView, type TableView } from '../shared/types';
 import { Blast, Overload } from './blast';
-import { CardView } from './components';
-import { useEyes } from './eyes';
 import { Suit } from './icons';
 import { Glitch, MoneyRain, SlotSum } from './jackpot';
 
-// Врезки поверх стола: лицо на олл-ин, комбинация победителя на вскрытии и буря на большой выигрыш. Кликам не мешают.
+// Врезки поверх стола: лицо на олл-ин, очередь сцен и буря на большой выигрыш. Кликам не мешают.
 
-/** Врезка для комбинации по её силе: [надпись, рисунок движения] */
-const COMBOS: Record<number, [string, string]> = {
-  3: ['СЕТ', 'set'],
-  4: ['СТРИТ', 'straight'],
-  5: ['ФЛЕШ', 'flush'],
-  6: ['ФУЛЛ-ХАУС', 'full'],
-  7: ['КАРЕ', 'quads'],
-  8: ['СТРИТ-ФЛЕШ', 'dragon'],
-  9: ['РОЯЛ-ФЛЕШ', 'royal'],
-};
-
-type Scene = { id: number; seat: SeatView } & ({ kind: 'allin' } | { kind: 'combo'; rank: number; names: string } | { kind: 'win'; quick: boolean });
+type Scene = { id: number; seat: SeatView } & ({ kind: 'allin' } | { kind: 'combo'; rank: number; names: string; handNo: number; board: Card[] } | { kind: 'win'; quick: boolean });
 const LEAVE_MS = 200;
+/** Сцена для рук слабее сета. Короткая: сервер её не ждёт, она помещается в обычную паузу после вскрытия */
+export const WEAK_MS = 2400;
 // куш укладывается в паузу после раздачи: 6,5 с после вскрытия, 3,5 с, если все сбросили
 const WIN_LEAD_MS = 200, WIN_MS = 6100, WIN_QUICK_MS = 3300;
 /** Когда бьёт катана, мс от начала сцены */
@@ -60,8 +49,9 @@ function newScenes(was: TableView, view: TableView, start: Start | null): Scene[
   if (view.phase === 'showdown' && was.phase !== 'showdown') {
     const winners = view.seats.filter((s): s is SeatView => !!s && s.won > 0 && s.handRank !== null).sort((a, b) => b.handRank! - a.handRank! || b.won - a.won);
     const top = winners[0];
-    if (top && COMBOS[top.handRank!]) out.push({ id: ++sceneId, kind: 'combo', seat: top, rank: top.handRank!, names: list.format(winners.filter((s) => s.handName === top.handName).map((s) => s.name)) });
     const lucky = start && bigWinner(view, start);
+    // слабая рука и куш вместе в паузу не влезают: показываем куш
+    if (top && (COMBO_MS[top.handRank!] || !lucky)) out.push({ id: ++sceneId, kind: 'combo', seat: top, rank: top.handRank!, handNo: view.handNo, board: view.board, names: list.format(winners.filter((s) => s.handName === top.handName).map((s) => s.name)) });
     if (lucky) out.push({ id: ++sceneId, kind: 'win', seat: lucky, quick: lucky.handRank === null });
   }
   return out;
@@ -84,7 +74,7 @@ export function useScene(view: TableView): { scene: Scene | null; leaving: boole
   const scene = queue[0] ?? null;
   useEffect(() => {
     if (!scene) return;
-    const [lead, ms] = scene.kind === 'allin' ? [0, CUTIN_MS] : scene.kind === 'win' ? [WIN_LEAD_MS, scene.quick ? WIN_QUICK_MS : WIN_MS] : [COMBO_LEAD_MS, COMBO_MS[scene.rank]];
+    const [lead, ms] = scene.kind === 'allin' ? [0, CUTIN_MS] : scene.kind === 'win' ? [WIN_LEAD_MS, scene.quick ? WIN_QUICK_MS : WIN_MS] : [COMBO_LEAD_MS, COMBO_MS[scene.rank] ?? WEAK_MS];
     const on = setTimeout(() => setShown(scene.id), lead);
     const out = setTimeout(() => setLeaving(true), lead + ms - LEAVE_MS);
     const end = setTimeout(() => { setLeaving(false); setQueue((q) => q.slice(1)); }, lead + ms);
@@ -93,7 +83,7 @@ export function useScene(view: TableView): { scene: Scene | null; leaving: boole
   return { scene: scene && (scene.kind === 'allin' || shown === scene.id) ? scene : null, leaving };
 }
 
-const random = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+export const random = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 // ── линии скорости: тонкие клинья вдоль полосы, рисунок один и тот же ──
 const wedges = (count: number, seed: number) => {
@@ -126,7 +116,7 @@ const needles = (count: number, seed: number, reach: number) => {
   }
   return d;
 };
-const FOCUS_FAR = needles(110, 77, 330), FOCUS_NEAR = needles(44, 991, 430);
+export const FOCUS_FAR = needles(110, 77, 330), FOCUS_NEAR = needles(44, 991, 430);
 
 export function CutIn({ name, face, leaving }: { name: string; face: ReactNode; leaving: boolean }) {
   return (
@@ -135,72 +125,6 @@ export function CutIn({ name, face, leaving }: { name: string; face: ReactNode; 
         <Lines />
         <div className="cutin-face"><div>{face}</div></div>
         <div className="cutin-text"><strong><b>ОЛЛ-</b><b>ИН</b></strong><span>{name}</span></div>
-      </div>
-    </div>
-  );
-}
-
-/** Масти потоком вдоль полосы: два одинаковых куска подряд, чтобы бежать без шва */
-function SuitStream({ suit }: { suit: string }) {
-  const marks = useMemo(() => {
-    const rnd = random(311);
-    return Array.from({ length: 22 }, (_, i) => ({ left: `${(i / 22) * 100 + rnd() * 3}%`, top: `${rnd() * 100}%`, '--s': 0.35 + rnd() ** 2 * 1.5, '--turn': `${rnd() * 60 - 30}deg` }) as CSSProperties);
-  }, []);
-  const half = (key: string) => <div key={key}>{marks.map((style, i) => <i key={i} style={style}><Suit suit={suit} /></i>)}</div>;
-  return <div className="combo-stream">{half('a')}{half('b')}</div>;
-}
-
-/** Масти разлетаются из середины экрана */
-function SuitBurst({ suit }: { suit: string }) {
-  const marks = useMemo(() => {
-    const rnd = random(58);
-    return Array.from({ length: 26 }, (_, i) => {
-      const a = ((i + rnd() * 0.8) / 26) * Math.PI * 2;
-      return { '--x': Math.cos(a).toFixed(3), '--y': Math.sin(a).toFixed(3), '--s': 0.6 + rnd() * 1.3, '--turn': `${rnd() * 240 - 120}deg`, animationDelay: `${(rnd() * -1.1).toFixed(2)}s` } as CSSProperties;
-    });
-  }, []);
-  return <div className="combo-burst">{marks.map((style, i) => <i key={i} style={style}><Suit suit={suit} /></i>)}</div>;
-}
-
-/** Комбинация победителя. До фулл-хауса — полоса, как на олл-ин; каре и сильнее занимают весь экран */
-export function Combo({ rank, cards, names, face, leaving }: { rank: number; cards: Card[]; names: string; face: ReactNode; leaving: boolean }) {
-  const [word, kind] = COMBOS[rank];
-  const suit = cards[0]?.[1] ?? 's';
-  const red = suit === 'h' || suit === 'd';
-  const text = (
-    <>
-      <div className="combo-cards">
-        {cards.map((c, i) => <div key={c} className={rank === 6 && i > 2 ? 'is-pair' : undefined} style={{ '--i': i, '--mid': i - (cards.length - 1) / 2 } as CSSProperties}><CardView card={c} /></div>)}
-      </div>
-      <strong>{word}</strong>
-      <span className="combo-names">{names}</span>
-    </>
-  );
-  const vars = { '--ms': `${COMBO_MS[rank]}ms`, '--letters': word.length, '--count': cards.length } as CSSProperties;
-  return (
-    <div className={`cutin combo is-${kind} ${rank > 6 ? 'is-full-screen' : ''} ${red ? 'is-red-suit' : ''} ${leaving ? 'is-leaving' : ''}`} style={vars} aria-hidden="true">
-      <div className="combo-shake">
-        {rank > 6 ? (
-          <>
-            <div className="combo-back" />
-            <div className="combo-focus">
-              {[FOCUS_FAR, FOCUS_NEAR].map((d) => <svg key={d.length} viewBox="-1000 -1000 2000 2000" preserveAspectRatio="xMidYMid slice"><path d={d} /></svg>)}
-            </div>
-            {rank > 7 && <SuitBurst suit={suit} />}
-            <div className="combo-center">
-              <div className="combo-face"><div>{face}</div></div>
-              {text}
-            </div>
-          </>
-        ) : (
-          <div className="cutin-band">
-            {rank === 3 && <><i className="combo-cut" /><i className="combo-cut" /><i className="combo-cut" /></>}
-            {rank === 6 && <><i className="combo-half" /><i className="combo-half is-low" /></>}
-            {rank === 5 ? <SuitStream suit={suit} /> : <Lines />}
-            <div className="cutin-face"><div>{face}</div></div>
-            <div className="combo-text">{text}</div>
-          </div>
-        )}
       </div>
     </div>
   );
@@ -254,16 +178,12 @@ const PETALS = spray(30, 1213, 1.5, (rnd) => ({ left: `${(rnd() * 130).toFixed(0
 const GO = 'M12 24H76V84M8 82H80M86 4L97 19M103 0L114 15', DO = 'M34 4V98M36 42L74 60M66 10L77 25M84 4L95 19', N = 'M10 18L38 36M8 92C46 88 74 62 88 22';
 const Kana = ({ d, box }: { d: string; box: string }) => <svg viewBox={box} aria-hidden="true"><path d={d} /><path d={d} /></svg>;
 
-/** Лазеры из глаз. Место задаёт useEyes; пока глаза не нашлись, светят оттуда, где они обычно у лица по центру кадра */
-const Lasers = () => <span className="win-eyes"><i /><i /><b /><b /></span>;
 
 /** Сорванный куш. Взгляд, рваные кадры, накопление силы, удар катаны разрубает экран, из разреза вылетает «КУШ», а когда барабаны досчитали сумму, помехи срывают его в «ДЖЕКПОТ» и сыплются деньги. Компьютер этого не выдерживает: ошибки, победитель прожигает экран взглядом, взрыв. Без вскрытия времени мало: остаются кадры и удар. Стол в это время трясёт класс is-quaking */
-export function BigWin({ name, character, amount, face, quick, leaving }: { name: string; character: string; amount: number; face: ReactNode; quick: boolean; leaving: boolean }) {
+export function BigWin({ name, amount, face, quick, leaving }: { name: string; amount: number; face: ReactNode; quick: boolean; leaving: boolean }) {
   const hit = winHit(quick), jack = winJack(quick);
-  const root = useRef<HTMLDivElement>(null);
-  useEyes(root, character);
   return (
-    <div ref={root} className={`cutin win ${quick ? 'is-quick' : ''} ${leaving ? 'is-leaving' : ''}`} aria-hidden="true">
+    <div className={`cutin win ${quick ? 'is-quick' : ''} ${leaving ? 'is-leaving' : ''}`} aria-hidden="true">
       <div className="win-show">
         <div className="combo-focus">
           {[FOCUS_FAR, FOCUS_NEAR].map((d) => <svg key={d.length} viewBox="-1000 -1000 2000 2000" preserveAspectRatio="xMidYMid slice"><path d={d} /></svg>)}
@@ -294,7 +214,6 @@ export function BigWin({ name, character, amount, face, quick, leaving }: { name
               <div className="win-streaks">{STREAKS.map((style, i) => <i key={i} style={style} />)}</div>
               <svg className="win-aura" viewBox="-800 -800 1600 1600">{AURAS.map((d) => <path key={d.length} d={d} />)}</svg>
               <div className="win-orb"><div>{face}</div></div>
-              <Lasers />
               {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="win-go"><Kana d={GO} box="-4 -10 128 108" /></div>)}
             </div>
             <div className="win-slit"><div>{face}</div><i className="win-glint" /></div>
@@ -306,7 +225,7 @@ export function BigWin({ name, character, amount, face, quick, leaving }: { name
         <i className="win-gleam" />
         <Glitch />
         <Overload />
-        <div className="win-final"><div className="win-orb"><div>{face}</div></div><Lasers /></div>
+        <div className="win-final"><div className="win-orb"><div>{face}</div></div></div>
         <div className="win-scan" />
         <i className="win-negative" />
       </div>

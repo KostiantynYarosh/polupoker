@@ -37,6 +37,3 @@ Built with TypeScript, Express, Socket.IO, React and Vite. The game logic is in 
 
 Joker artwork from [SVG-cards](https://github.com/htdebeer/SVG-cards) by David Bellot and Huub de Beer, LGPL-2.1.
 The license text is in `src/client/art`.
-
-Face detection for the big-win lasers uses [MediaPipe](https://github.com/google-ai-edge/mediapipe) and its BlazeFace model
-by Google, Apache-2.0. It runs in the player's browser.

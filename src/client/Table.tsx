@@ -4,9 +4,9 @@ import { cardName } from '../shared/cards';
 import { DEBT_PERCENT, GAMBLE_BACK, MAX_SEATS, type ActionMsg, type Award, type AwardKind, type Card, type JokerColor, type LogEntry, type Mood, type ResultsView, type SeatView, type Settings, type TableView } from '../shared/types';
 import { DEALER_NAME } from '../shared/characters';
 import { Avatar, CardView, ConfirmButton, JokerCard, RelayVideo, Video, Wordmark, fmt, useNow } from './components';
-import { BigWin, Combo, CutIn, useScene, winHit } from './scenes';
+import { Combo, loadArt, sceneOf, weakCards } from './combo';
+import { BigWin, CutIn, useScene, winHit } from './scenes';
 import { SnowCap, Snowfall } from './snow';
-import { loadEyes } from './eyes';
 import { useSpoken } from './spoken';
 import { artSpots, layoutTable, useSize, type Big, type Point } from './layout';
 import { MusicPanel, MusicPlayer, NowPlaying, useVolume } from './music';
@@ -85,8 +85,9 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
 
   // ── красное-чёрное: какую из двух карт взял, видно только мне, пока не назван цвет ──
   const [joker, setJoker] = useState<number | null>(null);
-  // распознавание глаз для куша догружаем потихоньку, когда стол уже открылся
-  useEffect(() => { const t = setTimeout(loadEyes, 5000); return () => clearTimeout(t); }, []);
+
+  // картинки к комбинациям догружаем, когда стол уже открылся
+  useEffect(() => { const t = setTimeout(loadArt, 2500); return () => clearTimeout(t); }, []);
 
   const picking = view.gamble?.stage === 'pick' && view.gamble.playerId === view.meId;
   useEffect(() => { if (!picking) setJoker(null); }, [picking]);
@@ -165,7 +166,7 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
   const menuPoint = plan.seats[menuIdx]?.seat;
 
   return (
-    <div className={`room ${chatHidden ? 'no-chat' : ''} ${win ? 'is-quaking' : ''} ${view.gamble?.playerId === view.meId ? 'is-choosing' : ''}`} style={win ? { '--hit': `${winHit(win.quick)}ms`, '--fuse': win.quick ? '1.75s' : '3.1s' } as CSSProperties : undefined}>
+    <div className={`room ${chatHidden ? 'no-chat' : ''} ${win ? 'is-quaking' : ''} ${scene?.kind === 'combo' ? 'is-scene' : ''} ${view.gamble?.playerId === view.meId ? 'is-choosing' : ''}`} style={win ? { '--hit': `${winHit(win.quick)}ms`, '--fuse': win.quick ? '1.75s' : '3.1s' } as CSSProperties : undefined}>
       <header className={`topbar ${view.track ? 'has-music' : ''}`}>
         <Wordmark />
         <button className="btn btn-quiet room-code" onClick={copyInvite} aria-label={`Стол ${view.code}, скопировать ссылку-приглашение`}>
@@ -234,9 +235,9 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
       <Chat log={log} clockOffset={clockOffset} mood={me ? me.mood : null} open={chatOpen} setOpen={setChatOpen} />
 
       {scene?.kind === 'allin' && <CutIn key={scene.id} name={scene.seat.name} leaving={leaving} face={sceneFace(scene.seat)} />}
-      {scene?.kind === 'combo' && <Combo key={scene.id} rank={scene.rank} cards={scene.seat.comboCards} names={scene.names} leaving={leaving} face={sceneFace(scene.seat)} />}
+      {scene?.kind === 'combo' && <Combo key={scene.id} rank={scene.rank} scene={sceneOf(scene.rank, scene.handNo)} cards={scene.rank > 2 ? scene.seat.comboCards : weakCards(scene.rank, [...scene.seat.cards, ...scene.board])} names={scene.names} leaving={leaving} face={sceneFace(scene.seat)} />}
 
-      {win && <BigWin key={win.id} name={win.seat.name} character={win.seat.character} amount={win.seat.won} quick={win.quick} leaving={leaving} face={sceneFace(win.seat)} />}
+      {win && <BigWin key={win.id} name={win.seat.name} amount={win.seat.won} quick={win.quick} leaving={leaving} face={sceneFace(win.seat)} />}
 
       {view.results && view.results.id !== closedResults && (
         <ResultsDialog key={view.results.id} results={view.results} onClose={() => setClosedResults(view.results!.id)}
