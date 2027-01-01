@@ -16,7 +16,8 @@
 .c-who { display: flex; align-items: center; gap: .6em; max-width: 100%; font-size: clamp(18px, 2.2vw, 34px); font-weight: 600; animation: cut-dim .2s calc(var(--word) + .12s) backwards; }
 .c-who > div { position: relative; flex-shrink: 0; width: 2.7em; height: 2.7em; overflow: hidden; border-radius: 50%; background: var(--black); box-shadow: 0 0 0 3px var(--fg); }
 .c-who > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.room.is-scene.is-choosing .controls { position: relative; z-index: 61; background: var(--black); }
+/* кнопки «Красное-чёрное» лежат прямо на сцене: плашка под ними обрывалась бы у чата */
+.room.is-scene.is-choosing .controls { position: relative; z-index: 61; border-color: transparent; }
 
 @keyframes c-word { from { opacity: 0; transform: skewX(-9deg) scale(2.1); } }
 @keyframes c-slam { from { opacity: 0; transform: scale(2.8) rotate(9deg); } 40% { opacity: 1; } }
@@ -70,17 +71,17 @@
 @keyframes c-laugh { 0% { transform: translateY(0) rotate(-.5deg); } 50% { transform: translateY(-1.8%) rotate(.6deg); } to { transform: translateY(0) rotate(-.5deg); } }
 @keyframes c-ha { from { scale: 0; } }
 
-/* ── две пары: экран делят наискось, одни падают сверху, другие вылетают снизу ── */
+/* ── две пары: экран делят наискось, одни падают сверху, другие вылетают снизу. Чёрная полоса стоит сразу: за ней прячется обрезанный низ картинок ── */
 .c-two-pair { --card: min(17vh, 9vw); --t0: .5s; --step: .09s; --word: .85s; }
 .c-half { position: absolute; inset: 0; background: #d81f2c; clip-path: polygon(0 0, 54% 0, 44% 100%, 0 100%); animation: c-in-top .3s .06s cubic-bezier(.5, 0, .8, .7) backwards; }
 .c-half.is-b { background: #f6c3cf; clip-path: polygon(54.5% 0, 100% 0, 100% 100%, 44.5% 100%); animation-name: c-in-bottom; animation-delay: .22s; }
 .c-two-pair .c-box { bottom: 20vh; left: 1vw; height: min(70vh, calc(49vw / var(--ar))); animation: c-sink var(--ms) .1s ease-out backwards; }
 .c-two-pair .is-b .c-box { left: auto; right: 0; animation-name: c-lift; }
 .c-two-pair .c-shake { animation: jolt .18s .32s, jolt .18s .5s; }
-.c-two-pair .c-text { inset: auto -3vw -3vh; width: auto; height: 34vh; padding: 0 6vw 3vh; grid-auto-flow: column; align-items: center; justify-content: center; gap: 4vw; background: var(--black); rotate: -2deg; animation: c-in-left .25s .42s var(--ease) backwards; }
+.c-two-pair .c-text { --lift: 0px; inset: auto -3vw -9vh; width: auto; height: calc(40vh + var(--lift)); padding: 0 6vw calc(9vh + var(--lift)); grid-auto-flow: column; align-items: center; justify-content: center; gap: 4vw; background: var(--black); rotate: -2deg; }
 .c-two-pair strong { font-size: min(calc(44vw / var(--letters)), 13vh); }
-/* кнопки «Красное-чёрное» внизу: надпись встаёт над ними */
-@media (min-width: 700px), (orientation: landscape) { .room.is-choosing .c-two-pair .c-text { bottom: 72px; } .room.is-choosing .c-flush-red .c-text { bottom: 96px; } }
+/* над кнопками надпись поднимается, а чёрная полоса остаётся до самого низа */
+@media (min-width: 700px), (orientation: landscape) { .room.is-choosing .c-two-pair .c-text { --lift: 72px; } .room.is-choosing .c-flush-red .c-text { bottom: 96px; } }
 @keyframes c-sink { from { transform: translateY(-9%); } }
 @keyframes c-lift { from { transform: translateY(9%); } }
 

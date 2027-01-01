@@ -454,7 +454,7 @@ button.face:hover { opacity: .82; }
    Вспышек на весь экран три, на удар, на джекпот и на взрыв, вместе они занимают больше полутора секунд: чаще трёх в секунду опасно при светочувствительной эпилепсии */
 .room.is-quaking { animation: rumble var(--hit) linear, quake 2.3s var(--hit) linear, quake 1s calc(var(--hit) + var(--fuse, 3.1s)) linear; }
 /* победителю надо успеть решить про красное-чёрное, поэтому кнопки остаются поверх */
-.room.is-quaking.is-choosing .controls { position: relative; z-index: 61; background: var(--black); }
+.room.is-quaking.is-choosing .controls { position: relative; z-index: 61; border-color: transparent; }
 .win { --cuts: .7s; --charge: 1.28s; background: rgb(0 0 0 / .66); }
 .win.is-quick { --cuts: 0s; }
 .win .combo-focus { inset: -80px; mask-image: radial-gradient(ellipse 58% 56%, transparent 48%, #000 90%); }
