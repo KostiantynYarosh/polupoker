@@ -213,7 +213,7 @@ button { cursor: pointer; }
 .card.is-private { background: var(--black); color: var(--white); border-color: #6b6b6b; }
 .card.is-private.is-red { color: var(--red); }
 .card.is-blank { background: var(--black); border-color: var(--line-2); }
-/* со слов Поли-тян: пунктир, потому что может быть враньём */
+/* со слов Хомуры: пунктир, потому что может быть враньём */
 .card.is-whisper { background: var(--white); color: var(--black); border: 2px dashed var(--black); animation: turn .42s var(--ease); }
 .card.is-whisper.is-red { color: var(--red-ink); }
 /* эту мою карту видит весь стол */
@@ -685,8 +685,12 @@ button.face:hover { opacity: .82; }
   .room.no-chat { grid-template-columns: minmax(0, 1fr) 0; }
   .room.no-chat .chat { display: none; }
 }
-.mood { display: grid; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--soft); }
-.mood b { font-weight: 500; color: var(--white); }
+/* Дилер стоит на нижней линии. Низкому окну достаётся меньше туловища, масштаб всегда 1:1.
+   Свет за спиной нужен, чтобы чёрная одежда не сливалась с фоном */
+.dealer { flex-shrink: 0; display: grid; grid-template-columns: 156px minmax(0, 1fr); align-items: end; padding: 12px 0 0 6px; border-bottom: 1px solid var(--line); background: radial-gradient(170px 190px at 84px 72%, #5a5a5a, transparent); }
+.homura { height: clamp(144px, 26vh, 210px); background: url('./art/homura.webp') no-repeat; image-rendering: pixelated; }
+.mood { display: grid; gap: 7px; padding: 0 16px 14px 8px; font-size: 14px; line-height: 1.3; color: var(--soft); }
+.mood b { display: block; margin-bottom: 1px; font-size: 18px; font-weight: 600; letter-spacing: -.01em; color: var(--white); }
 .mood-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
 .mood-bar i { height: 3px; border-radius: 2px; background: var(--line-2); transition: background-color .4s; }
 .mood-bar .is-on { background: var(--white); }
@@ -803,11 +807,12 @@ button.face:hover { opacity: .82; }
 
   .chat { position: fixed; z-index: 40; inset: auto 0 0; height: 48px; border-left: 0; border-top: 1px solid var(--line); }
   .chat.is-open { height: min(70dvh, 520px); border-top-color: var(--line-2); box-shadow: 0 -20px 50px #000; }
-  .chat:not(.is-open) :is(.chat-list, .chat-form, .mood) { display: none; }
+  .chat:not(.is-open) :is(.chat-list, .chat-form, .dealer) { display: none; }
   .chat-toggle { display: flex; align-items: center; gap: 10px; min-height: 47px; padding: 0 14px; background: none; border: 0; text-align: left; font-size: 14px; color: var(--soft); }
   .chat-toggle svg { width: 18px; height: 18px; flex-shrink: 0; }
   .chat-toggle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chat.is-open .chat-toggle { border-bottom: 1px solid var(--line); }
+  .homura { height: 144px; }
 }
 
 @media (max-width: 699px) {

@@ -5,6 +5,7 @@ import { DEBT_PERCENT, GAMBLE_BACK, MAX_SEATS, type ActionMsg, type Award, type 
 import { DEALER_NAME } from '../shared/characters';
 import { Avatar, CardView, ConfirmButton, JokerCard, RelayVideo, Video, Wordmark, fmt, useNow } from './components';
 import { Combo, loadArt, sceneOf, weakCards } from './combo';
+import { Homura } from './homura';
 import { BigWin, CutIn, useScene, winHit } from './scenes';
 import { SnowCap, Snowfall } from './snow';
 import { useSpoken } from './spoken';
@@ -92,13 +93,13 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
   const picking = view.gamble?.stage === 'pick' && view.gamble.playerId === view.meId;
   useEffect(() => { if (!picking) setJoker(null); }, [picking]);
 
-  // ── взятка: что нашептала Поли-тян, вижу только я ──
+  // ── взятка: что нашептала Хомура, вижу только я ──
   const whisper = me?.whisper ?? null;
   const whisperKey = whisper ? `${view.handNo}:${whisper.playerId}:${whisper.card}` : '';
   useEffect(() => {
     const about = whisper && view.seats.find((s) => s?.playerId === whisper.playerId);
     const leak = view.seats.find((s) => s?.playerId === view.meId)?.leakIdx ?? null;
-    if (about) toast(`Поли-тян шепчет: у игрока ${about.name} ${cardName(whisper.card)}${leak === null ? '' : `. Но и тебя сдала, все видят: ${cardName(me!.hole[leak])}`}`);
+    if (about) toast(`Хомура шепчет: у игрока ${about.name} ${cardName(whisper.card)}${leak === null ? '' : `. Но и тебя сдала, все видят: ${cardName(me!.hole[leak])}`}`);
   }, [whisperKey]);
 
   // ── врезки и реплики ──
@@ -232,7 +233,8 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
 
       <footer className="controls"><Controls view={view} now={now} isHost={isHost} pre={preNow} setPre={(type) => setPre(type && { hand: view.handNo, type, toCall: me?.toCall ?? 0 })} joker={joker} onResults={() => setClosedResults(0)} /></footer>
 
-      <Chat log={log} clockOffset={clockOffset} mood={me ? me.mood : null} open={chatOpen} setOpen={setChatOpen} />
+      <Chat log={log} clockOffset={clockOffset} mood={me ? me.mood : null} open={chatOpen} setOpen={setChatOpen}
+        dealer={<Homura mood={me ? me.mood : null} spoken={spoken} clockOffset={clockOffset} busy={!!scene} bored={view.paused || waiting} />} />
 
       {scene?.kind === 'allin' && <CutIn key={scene.id} name={scene.seat.name} leaving={leaving} face={sceneFace(scene.seat)} />}
       {scene?.kind === 'combo' && <Combo key={scene.id} rank={scene.rank} scene={sceneOf(scene.rank, scene.handNo)} cards={scene.rank > 2 ? scene.seat.comboCards : weakCards(scene.rank, [...scene.seat.cards, ...scene.board])} names={scene.names} leaving={leaving} face={sceneFace(scene.seat)} />}
@@ -402,12 +404,12 @@ function SeatMenu({ seat, at, face, stageH, stack, isMe, canKick, bribe, early, 
       {isMe && <p className="seat-menu-note">И {DEBT_PERCENT}% с каждого выигранного банка уходят сюда сами</p>}
       {bribe !== null && (
         <div className="seat-menu-bribe">
-          <button className="btn btn-sm" disabled={stack <= bribe} onClick={async () => { if (await act('bribe', { toId: seat.playerId })) onClose(); }}>Взятка Поли-тян <b>{fmt(bribe)}</b></button>
+          <button className="btn btn-sm" disabled={stack <= bribe} onClick={async () => { if (await act('bribe', { toId: seat.playerId })) onClose(); }}>Взятка Хомуре <b>{fmt(bribe)}</b></button>
           <p className="seat-menu-note">{stack <= bribe ? 'Не хватает фишек' : MOODS[mood].bribe}</p>
         </div>
       )}
-      {early && <p className="seat-menu-note">Взятка Поли-тян: только с флопа</p>}
-      {whisper && <p>Поли-тян шепнула: <b>{cardName(whisper)}</b></p>}
+      {early && <p className="seat-menu-note">Взятка Хомуре: только с флопа</p>}
+      {whisper && <p>Хомура шепнула: <b>{cardName(whisper)}</b></p>}
       {canKick && <ConfirmButton className="btn btn-quiet btn-sm" ask="Точно выгнать?" onConfirm={() => { act('kick', { playerId: seat.playerId }); onClose(); }}>Выгнать из-за стола</ConfirmButton>}
     </div>
   );
@@ -544,7 +546,7 @@ function Controls({ view, now, isHost, pre, setPre, joker, onResults }: { view: 
       )}
       {!view.started && !isHost && <span className="idle-note">Хост вот-вот начнёт игру</span>}
       {view.started && view.phase === 'waiting' && isHost && !me.canRebuy && <button className="btn btn-lg" onClick={() => act('addBot')}>Добавить бота</button>}
-      {me.canRebuy && <button className="btn btn-lg btn-white" onClick={() => act('rebuy')}>Взять кредит у Поли-тян <b>+{fmt(view.settings.startingStack)}</b></button>}
+      {me.canRebuy && <button className="btn btn-lg btn-white" onClick={() => act('rebuy')}>Взять кредит у Хомуры <b>+{fmt(view.settings.startingStack)}</b></button>}
       {me.canShow && <button className="btn btn-lg" onClick={() => act('showCards')}>{view.seats[me.seatIdx]?.won ? 'Показать карты' : '«Я бы выиграл!» Показать карты'}</button>}
       {/* «Нет» крайняя справа: после отказа на её место ничего не встаёт, и двойной клик безвреден */}
       {g?.stage === 'offer' && g.playerId === view.meId && (
@@ -561,7 +563,7 @@ function Controls({ view, now, isHost, pre, setPre, joker, onResults }: { view: 
 
 // ───────────────────────── чат ─────────────────────────
 
-/** Шкала симпатии: как Поли-тян относится ко мне и что от этого меняется */
+/** Шкала симпатии: как Хомура относится ко мне и что от этого меняется */
 const MOODS: Record<Mood, { name: string; note: string; bribe: string }> = {
   [-2]: { name: 'Ты её бесишь', note: 'За взятку сдаёт втрое чаще', bribe: 'Ты её бесишь: сдаёт всему столу втрое чаще' },
   [-1]: { name: 'Дуется на тебя', note: 'За взятку сдаёт вдвое чаще', bribe: 'Дуется на тебя: сдаёт всему столу вдвое чаще' },
@@ -570,7 +572,7 @@ const MOODS: Record<Mood, { name: string; note: string; bribe: string }> = {
   2: { name: 'Дере-дере', note: 'Шепчет за полцены и почти не врёт', bribe: 'Дере-дере: шепнёт за полцены и почти не соврёт' },
 };
 
-function Chat({ log, clockOffset, mood, open, setOpen }: { log: LogEntry[]; clockOffset: number; mood: Mood | null; open: boolean; setOpen: (v: boolean) => void }) {
+function Chat({ log, clockOffset, mood, dealer, open, setOpen }: { log: LogEntry[]; clockOffset: number; mood: Mood | null; dealer: ReactNode; open: boolean; setOpen: (v: boolean) => void }) {
   const [text, setText] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
   const items = useMemo(() => log.slice(-100), [log]);
@@ -583,13 +585,16 @@ function Chat({ log, clockOffset, mood, open, setOpen }: { log: LogEntry[]; cloc
         {open ? <X /> : <MessageSquare />}
         <span>{open ? 'Свернуть чат' : line ? `${line.author ? `${line.author}: ` : ''}${line.text}` : 'Чат'}</span>
       </button>
-      {mood !== null && (
+      <div className="dealer">
+        {dealer}
         <div className="mood">
-          <p><b>{DEALER_NAME}</b> {MOODS[mood].name}</p>
-          <div className="mood-bar" role="img" aria-label={`Симпатия: ${mood + 3} из 5`}>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= mood + 3 ? 'is-on' : ''} />)}</div>
-          <p className="mood-note">{MOODS[mood].note}</p>
+          <p><b>{DEALER_NAME}</b> {mood === null ? 'Дилер' : MOODS[mood].name}</p>
+          {mood !== null && <>
+            <div className="mood-bar" role="img" aria-label={`Симпатия: ${mood + 3} из 5`}>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= mood + 3 ? 'is-on' : ''} />)}</div>
+            <p className="mood-note">{MOODS[mood].note}</p>
+          </>}
         </div>
-      )}
+      </div>
       <div className="chat-list" ref={listRef}>
         {items.map((e) => (
           <p key={e.id} className={`msg msg-${e.kind}`}>{e.author && <b>{e.author}</b>} {e.text}</p>
@@ -613,7 +618,7 @@ const AWARDS: { kind: AwardKind; title: string; nobody: string; text: (a: Award)
   { kind: 'fish', title: 'Рыбка вечера', nobody: 'Никто не в минусе. Подозрительно', text: (a) => `Минус ${fmt(a.value)} за ${plural(a.extra, 'раздачу', 'раздачи', 'раздач')}` },
   { kind: 'bluff', title: 'Король блефа', nobody: 'Все играли честно. Скучно', text: (a) => `${plural(a.value, 'банк', 'банка', 'банков')} с пустой рукой, самый большой ${fmt(a.extra)}` },
   { kind: 'debt', title: 'Главный должник', nobody: 'Кредитов никто не брал', text: (a) => `Кредитов на ${fmt(a.value)}, ${a.extra > 0 ? `из них не отдано ${fmt(a.extra)}` : 'и всё возвращено'}` },
-  { kind: 'bribe', title: 'Коррупционер', nobody: 'Поли-тян никто не купил. Обидно', text: (a) => `${plural(a.extra, 'взятка', 'взятки', 'взяток')} на ${fmt(a.value)}` },
+  { kind: 'bribe', title: 'Коррупционер', nobody: 'Хомуру никто не купил. Обидно', text: (a) => `${plural(a.extra, 'взятка', 'взятки', 'взяток')} на ${fmt(a.value)}` },
   { kind: 'sponsor', title: 'Спонсор стола', nobody: 'Никто никому ничего. Жадины', text: (a) => `Раздарено друзьям: ${fmt(a.value)}` },
 ];
 

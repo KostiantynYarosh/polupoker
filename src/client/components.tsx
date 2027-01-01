@@ -9,8 +9,8 @@ import { mesh } from './webcam';
 
 /**
  * Все карты лицом белые. Чёрная (dark) бывает только в режиме «Полупокер»: её видит один владелец.
- * null — чужая закрытая карта, рисуется пустой чёрной. whisper — карта со слов Поли-тян: может оказаться враньём.
- * leaked — моя карта, которую Поли-тян открыла столу: белая она и так, поэтому на ней глаз.
+ * null — чужая закрытая карта, рисуется пустой чёрной. whisper — карта со слов Хомуры: может оказаться враньём.
+ * leaked — моя карта, которую Хомура открыла столу: белая она и так, поэтому на ней глаз.
  */
 export function CardView({ card, open = true, dark, whisper, leaked, size = 'seat' }: { card: Card | null; open?: boolean; dark?: boolean; whisper?: boolean; leaked?: boolean; size?: 'seat' | 'board' | 'pick' }) {
   if (card === null) return <div className={`card card-${size} is-blank`} role="img" aria-label="Закрытая карта" />;
@@ -21,7 +21,7 @@ export function CardView({ card, open = true, dark, whisper, leaked, size = 'sea
     <div
       className={`card card-${size} ${whisper ? 'is-whisper' : dark && !open ? 'is-private' : 'is-open'} ${red ? 'is-red' : ''}`}
       role="img"
-      aria-label={whisper ? `Поли-тян шепнула: ${name}` : `${name}, ${open ? 'видят все' : 'видишь только ты'}`}
+      aria-label={whisper ? `Хомура шепнула: ${name}` : `${name}, ${open ? 'видят все' : 'видишь только ты'}`}
     >
       <span className="rank">{card[0] === 'T' ? '10' : card[0]}</span>
       <Suit suit={suit} />

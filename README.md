@@ -6,7 +6,7 @@ computer or phone. The interface is in Russian.
 - Webcams right at the players' seats
 - Custom avatars, GIFs included
 - Bots to fill empty seats
-- Poly-chan, a dealer who comments on the game and takes bribes to whisper an opponent's card
+- Homura, a pixel-art dealer who comments on the game and takes bribes to whisper an opponent's card
 - Red or Black: the winner can gamble the whole pot on a joker
 - Loans, chip gifts, YouTube music for the table and end-of-night awards
 

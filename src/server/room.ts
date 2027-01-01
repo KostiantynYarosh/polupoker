@@ -7,7 +7,7 @@ import { cardName } from '../shared/cards';
 import { BOT_CHARACTER, DEALER_NAME } from '../shared/characters';
 import { newDeck, rankOf } from './cards';
 import { bestHand, comboCards, compareScores, roughStrength, type HandResult } from './evaluator';
-import { dealerLine, moodLine, type DealerEvent } from './dealer';
+import { dealerFace, dealerLine, moodLine, type DealerEvent } from './dealer';
 import { DEALS, DEBTOR_LIE, FEELINGS, GREED, MOOD_LIMIT, moodOf, type Feeling } from './mood';
 
 type Timer = ReturnType<typeof setTimeout>;
@@ -26,7 +26,7 @@ interface Seat {
   debt: number;
   hole: Card[];
   revealIdx: number | null;
-  leakIdx: number | null; // карта, которую Поли-тян открыла всем за взятку
+  leakIdx: number | null; // карта, которую Хомура открыла всем за взятку
   inHand: boolean;
   folded: boolean;
   allIn: boolean;
@@ -46,7 +46,7 @@ interface Seat {
 /** Что человек натворил за вечер. Переживает и выход из-за стола, и «начать заново» */
 interface Tally { name: string; character: string; hands: number; net: number; bluffs: number; bestBluff: number; borrowed: number; gifted: number; bribes: number; bribed: number }
 
-/** Как Поли-тян относится к человеку. got — сколько очков за что уже набежало в раздаче hand */
+/** Как Хомура относится к человеку. got — сколько очков за что уже набежало в раздаче hand */
 interface Heart { score: number; mood: Mood; hand: number; got: Partial<Record<Feeling, number>>; stingy: number }
 
 export interface RoomHooks {
@@ -864,19 +864,19 @@ export class Room {
     return s.showCards || s.leakIdx === i || (this.settings.halfMode && this.phase !== 'reveal' && s.revealIdx === i);
   }
 
-  /** Поли-тян шепчет одну закрытую карту соперника. Может соврать и может сдать всему столу, но кого проверяли, не скажет */
+  /** Хомура шепчет одну закрытую карту соперника. Может соврать и может сдать всему столу, но кого проверяли, не скажет */
   bribe(playerId: string, targetId: string) {
     this.requireRunning();
     const s = this.seats[this.seatOf(playerId)];
     const target = this.seats[this.seatOf(targetId)];
     if (!s || !BETTING.has(this.phase) || !this.isLive(s)) throw new UserError('Взятку берут, только пока ты в раздаче');
-    if (!BRIBE_PERCENT[this.phase]) throw new UserError('До флопа Поли-тян взяток не берёт');
+    if (!BRIBE_PERCENT[this.phase]) throw new UserError('До флопа Хомура взяток не берёт');
     if (this.whispers.has(playerId)) throw new UserError('Одна взятка за раздачу, не наглей');
     const hidden = target && target !== s && this.isLive(target) ? target.hole.filter((_, i) => !this.isOpen(target, i)) : [];
     if (!target || !hidden.length) throw new UserError('Про этого игрока шептать нечего');
     const cost = this.bribeCost(s);
     const deal = DEALS[this.moodFor(s)];
-    if (s.stack <= cost) throw new UserError(`Поли-тян берёт ${cost}, и хотя бы 1 фишка должна остаться`);
+    if (s.stack <= cost) throw new UserError(`Хомура берёт ${cost}, и хотя бы 1 фишка должна остаться`);
 
     let card = hidden[Math.floor(Math.random() * hidden.length)];
     if (Math.random() < deal.lie + (s.debt > 0 ? DEBTOR_LIE : 0)) {
@@ -899,7 +899,7 @@ export class Room {
     this.changed();
   }
 
-  // ───────────────────────── симпатия Поли-тян ─────────────────────────
+  // ───────────────────────── симпатия Хомуры ─────────────────────────
 
   private heart(s: Seat): Heart {
     let h = this.hearts.get(s.playerId);
@@ -923,7 +923,7 @@ export class Room {
     h.score = Math.max(-MOOD_LIMIT, Math.min(MOOD_LIMIT, h.score + Math.sign(FEELINGS[why]) * add));
     const was = h.mood;
     h.mood = moodOf(h.score, was);
-    if (h.mood !== was) this.pushLog({ kind: 'dealer', author: DEALER_NAME, text: moodLine(was, h.mood, s.name, why === 'greed') });
+    if (h.mood !== was) this.pushLog({ kind: 'dealer', author: DEALER_NAME, face: h.mood > was ? 'blush' : 'sideEye', text: moodLine(was, h.mood, s.name, why === 'greed') });
   }
 
   // ───────────────────────── итоги вечера ─────────────────────────
@@ -1247,7 +1247,8 @@ export class Room {
 
   /** about — о ком речь: любимчикам и тем, кто бесит, говорит по-разному */
   private dealer(ev: DealerEvent, vars?: Record<string, string | number>, about?: Seat) {
-    this.pushLog({ kind: 'dealer', author: DEALER_NAME, text: dealerLine(ev, vars, about && this.moodFor(about)) });
+    const mood = about && this.moodFor(about);
+    this.pushLog({ kind: 'dealer', author: DEALER_NAME, face: dealerFace(ev, mood), text: dealerLine(ev, vars, mood) });
   }
 
   private system(text: string) {

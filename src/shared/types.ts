@@ -47,7 +47,7 @@ export interface SeatView {
   /** null = рубашка; пустой массив = нет карт */
   cards: (Card | null)[];
   revealIdx: number | null;
-  /** карта, которую Поли-тян открыла всем за взятку */
+  /** карта, которую Хомура открыла всем за взятку */
   leakIdx: number | null;
   /** комбинация на вскрытии: 0 — старшая карта … 8 — стрит-флеш, 9 — роял-флеш */
   handRank: number | null;
@@ -78,9 +78,9 @@ export interface MyView {
   /** можно ли сейчас дать взятку дилеру (раз за раздачу) и почём */
   canBribe: boolean;
   bribeCost: number;
-  /** как ко мне относится Поли-тян */
+  /** как ко мне относится Хомура */
   mood: Mood;
-  /** что Поли-тян нашептала в этой раздаче; правда ли это, клиент не знает */
+  /** что Хомура нашептала в этой раздаче; правда ли это, клиент не знает */
   whisper: { playerId: string; card: Card } | null;
 }
 
@@ -113,7 +113,7 @@ export interface ResultsView { id: number; awards: Award[] }
 export const BRIBE_PERCENT: Partial<Record<Phase, number>> = { flop: 20, turn: 35, river: 50 };
 export const BRIBE_MIN = 200;
 
-/** Отношение Поли-тян к игроку: от «бесит» до «дере-дере» */
+/** Отношение Хомуры к игроку: от «бесит» до «дере-дере» */
 export type Mood = -2 | -1 | 0 | 1 | 2;
 
 /** Врезка на олл-ин: сервер на это время придерживает следующие карты */
@@ -165,10 +165,15 @@ export interface TableView {
   queue: TrackView[];
 }
 
+/** Что Хомура делает после реплики: радуется, краснеет, косится или зевает */
+export type DealerFace = 'hop' | 'blush' | 'sideEye' | 'yawn';
+
 export interface LogEntry {
   id: number;
   kind: 'dealer' | 'chat' | 'system';
   author?: string;
+  /** только у реплик дилера */
+  face?: DealerFace;
   text: string;
   ts: number;
 }
