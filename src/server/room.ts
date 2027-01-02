@@ -1,5 +1,5 @@
 import {
-  BRIBE_MIN, BRIBE_PERCENT, COMBO_LEAD_MS, COMBO_WAIT_FROM, comboMs, CUTIN_MS, CUTIN_QUEUE, DEBT_PERCENT, DEFAULT_SETTINGS, GAMBLE_BACK, MAX_SEATS, TRACK_COST, TRACK_MAX_SEC, TRACK_QUEUE,
+  BRIBE_MIN, BRIBE_PERCENT, COMBO_LEAD_MS, COMBO_WAIT_FROM, comboMs, CUTIN_MS, CUTIN_QUEUE, DEBT_PERCENT, DEFAULT_SETTINGS, GAMBLE_BACK, MAX_SEATS, TRACK_COST, TRACK_MAX_SEC, TRACK_QUEUE, WIN_LEAD_MS, WIN_MS, WIN_QUICK_MS,
   type ActionMsg, type Award, type Card, type GambleView, type JokerColor, type LogEntry, type Mood, type Phase, type ResultsView, type SeatView,
   type Settings, type TableView, type TrackView,
 } from '../shared/types';
@@ -102,6 +102,8 @@ export class Room {
   private hearts = new Map<string, Heart>();
   private lookUntil = 0; // до какого времени стол рассматривает, чем кончилась раздача
   private cutUntil = 0; // до какого времени на экранах идут врезки
+  private bigWin: TableView['bigWin'] = null;
+  private average = 0; // средний стек в начале раздачи, по нему видно, большой ли выигрыш
   private results: ResultsView | null = null;
   private resultsId = 0;
   private track: (TrackView & { measured?: boolean; refund?: boolean }) | null = null;
@@ -384,6 +386,7 @@ export class Room {
     }
     this.board = [];
     this.gamble = null;
+    this.bigWin = null;
     this.whispers.clear();
     this.hands.clear();
     this.toAct = null;
@@ -397,6 +400,7 @@ export class Room {
 
     this.handNo++;
     for (const s of this.seats) if (s && s.stack > 0) s.inHand = true;
+    this.average = this.seats.reduce((sum, s) => sum + (s?.stack ?? 0), 0) / eligible;
     this.button = this.nextIdx(this.button, (s) => s.inHand);
     this.deck = newDeck();
     const { bigBlind: bb, smallBlind } = this.settings;
@@ -631,7 +635,7 @@ export class Room {
   /** Врезка с комбинацией победителя: время на рассматривание и на «Красное-чёрное» пойдёт после неё */
   private cutCombo() {
     const top = Math.max(-1, ...this.seats.map((s, i) => (s && s.won > 0 ? this.handRank(i) ?? -1 : -1)));
-    if (top >= COMBO_WAIT_FROM) this.cutUntil = Date.now() + this.cutLeft() + COMBO_LEAD_MS + comboMs(top, this.handNo);
+    if (top >= (this.bigWin ? 0 : COMBO_WAIT_FROM)) this.cutUntil = Date.now() + this.cutLeft() + COMBO_LEAD_MS + comboMs(top, this.handNo);
   }
 
   /** 0 — старшая карта … 8 — стрит-флеш, 9 — роял-флеш */
@@ -829,13 +833,18 @@ export class Room {
     // победитель один: можно рискнуть всем выигрышем
     const winners = this.seats.filter((s): s is Seat => !!s && s.won > 0);
     const w = winners[0];
+    // куш: чистыми не меньше 60% среднего стека за столом и не меньше 30 больших блайндов
+    const net = (s: Seat) => s.won - s.totalBet, top = [...winners].sort((a, b) => net(b) - net(a))[0];
+    if (top && net(top) >= Math.max(this.average * 0.6, bb * 30)) this.bigWin = { playerId: top.playerId, quick: !wasShowdown };
     if (winners.length === 1 && !w.isBot && !w.leaving && w.connected && w.won - took > 0) {
       this.gamble = { playerId: w.playerId, stage: 'offer', stake: w.won - took, pick: null, color: null, red: Math.random() < 0.5 ? 0 : 1, win: false, paid: 0 };
     }
 
     this.changed();
     if (wasShowdown) this.cutCombo();
-    const look = (wasShowdown ? 6500 : 3500) + this.cutLeft(); // успеть рассмотреть, чем кончилось
+    // успеть рассмотреть, чем кончилось; после куша стол виден ещё чуть-чуть, а на «Красное-чёрное» времени больше
+    const show = this.bigWin && WIN_LEAD_MS + (this.bigWin.quick ? WIN_QUICK_MS : WIN_MS);
+    const look = (show ? show + (this.gamble ? 3000 : 1500) : wasShowdown ? 6500 : 3500) + this.cutLeft();
     this.lookUntil = Date.now() + look;
     this.nextHandIn(this.gamble ? Math.max(look, this.settings.gambleOffer * 1000 + this.cutLeft()) : look);
   }
@@ -1304,6 +1313,7 @@ export class Room {
       serverNow: Date.now(),
       isBombPot: this.isBombPot,
       results: this.results,
+      bigWin: this.bigWin,
       gamble: this.gamble && { ...this.gamble, red: this.gamble.stage === 'done' ? this.gamble.red : null },
       seats,
       track: this.track,

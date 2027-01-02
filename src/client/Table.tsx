@@ -6,7 +6,8 @@ import { DEALER_NAME } from '../shared/characters';
 import { Avatar, CardView, ConfirmButton, JokerCard, RelayVideo, Video, Wordmark, fmt, useNow } from './components';
 import { Combo, loadArt, sceneOf } from './combo';
 import { Homura } from './homura';
-import { BigWin, CutIn, useScene, winHit } from './scenes';
+import { BigWin, prepareWin } from './kush';
+import { CutIn, useScene } from './scenes';
 import { SnowCap, Snowfall } from './snow';
 import { useSpoken } from './spoken';
 import { artSpots, layoutTable, useSize, type Big, type Point } from './layout';
@@ -104,6 +105,8 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
 
   // ── врезки и реплики ──
   const { scene, next, leaving } = useScene(view);
+  // первый куш не должен дёргаться: готовим видеокарту заранее, когда на столе нет сцен
+  useEffect(() => { if (next) return; const t = setTimeout(prepareWin, 5000); return () => clearTimeout(t); }, [!next]);
   const spoken = useSpoken(log, clockOffset);
 
   // ── итоги вечера: открываются у всех сразу, закрывает каждый сам ──
@@ -122,8 +125,8 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
   const plan = useMemo(() => layoutTable(order.length, size.w, size.h, waiting, stretch.wants, canRepay), [order.length, size.w, size.h, waiting, wantKey, canRepay]);
   const art = useMemo(() => artSpots(order.length, size.w, size.h), [order.length, size.w, size.h]);
   const face = parseFloat(plan.vars['--face']);
-  // чью камеру растянули, у того просим картинку чётче
-  const largeKey = order.filter((s, k) => !s.isBot && s.playerId !== view.meId && (plan.bigs[k]?.h ?? 0) > 130).map((s) => s.playerId).join();
+  // чью камеру растянули или кто сорвал куш, у того просим картинку чётче
+  const largeKey = order.filter((s, k) => !s.isBot && s.playerId !== view.meId && ((plan.bigs[k]?.h ?? 0) > 130 || s.playerId === view.bigWin?.playerId)).map((s) => s.playerId).join();
   useEffect(() => { mesh.setLarge(largeKey ? largeKey.split(',') : []); }, [largeKey]);
 
   useEffect(() => {
@@ -157,7 +160,7 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
   const sceneFace = (s: SeatView) => camOf(order.find((x) => x.playerId === s.playerId) ?? s, s.playerId === view.meId) || <Avatar character={s.character} tight />;
 
   // куш: если победитель уже пошёл в красное-чёрное, освобождаем стол
-  const win = scene?.kind === 'win' && (!view.gamble || view.gamble.stage === 'offer') ? scene : null;
+  const win = next?.kind === 'win' && (!view.gamble || view.gamble.stage === 'offer') ? next : null;
 
   // «Погасить долг» держим подальше от кнопок хода, чтобы не нажать вторым кликом. Только открывает, поэтому двойной клик безвреден
   const openRepay = (e: MouseEvent) => { e.stopPropagation(); setMusicOpen(false); setMenuFor(view.meId); };
@@ -167,7 +170,7 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
   const menuPoint = plan.seats[menuIdx]?.seat;
 
   return (
-    <div className={`room ${chatHidden ? 'no-chat' : ''} ${win ? 'is-quaking' : ''} ${scene?.kind === 'combo' ? 'is-scene' : ''} ${view.gamble?.playerId === view.meId ? 'is-choosing' : ''}`} style={win ? { '--hit': `${winHit(win.quick)}ms`, '--fuse': win.quick ? '1.75s' : '3.1s' } as CSSProperties : undefined}>
+    <div className={`room ${chatHidden ? 'no-chat' : ''} ${win && scene ? 'is-quaking' : ''} ${scene?.kind === 'combo' || (win && scene) ? 'is-scene' : ''} ${view.gamble?.playerId === view.meId ? 'is-choosing' : ''}`}>
       <header className={`topbar ${view.track ? 'has-music' : ''}`}>
         <Wordmark />
         <button className="btn btn-quiet room-code" onClick={copyInvite} aria-label={`Стол ${view.code}, скопировать ссылку-приглашение`}>
@@ -239,7 +242,7 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
       {scene?.kind === 'allin' && <CutIn key={scene.id} name={scene.seat.name} leaving={leaving} face={sceneFace(scene.seat)} />}
       {next?.kind === 'combo' && <Combo key={next.id} rank={next.rank} scene={sceneOf(next.rank, next.handNo)} kicker={next.kicker} cards={next.cards} names={next.names} waiting={!scene} leaving={leaving} face={sceneFace(next.seat)} />}
 
-      {win && <BigWin key={win.id} name={win.seat.name} amount={win.seat.won} quick={win.quick} leaving={leaving} face={sceneFace(win.seat)} />}
+      {win && <BigWin key={win.id} name={win.seat.name} amount={win.seat.won} quick={win.quick} waiting={!scene} leaving={leaving} face={sceneFace(win.seat)} />}
 
       {view.results && view.results.id !== closedResults && (
         <ResultsDialog key={view.results.id} results={view.results} onClose={() => setClosedResults(view.results!.id)}

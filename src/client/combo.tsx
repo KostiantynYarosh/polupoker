@@ -59,7 +59,8 @@ import wordSoft from './art/combo/word-soft.webp';
 import wordRunSoft from './art/combo/word-run-soft.webp';
 import moon from './art/combo/moon.webp';
 import veil from './art/combo/veil.webp';
-import quadsEsper from './art/combo/quads-esper.webp';
+import twoEsper from './art/combo/two-esper.webp';
+import esperLick from './art/combo/esper-lick.webp';
 import esperDark from './art/combo/esper-dark.webp';
 import flameA from './art/combo/flame-a.webp';
 import flameB from './art/combo/flame-b.webp';
@@ -78,7 +79,7 @@ import wheel from './art/combo/wheel.webp';
 /** Картинки: [файл, ширина к высоте] */
 const ART = {
   'high-saber': [highSaber, 1.1983], 'pair-makima': [makima, 1.7778], 'set-glass': [setGirl, 0.7727],
-  straight: [gil, 1.7778], 'flush-slash': [sukuna, 1.7778], 'two-eyes': [twoEyes, 1.7778], tears: [tears, 1.7778], full: [full, 1.7778], 'quads-esper': [quadsEsper, 0.6644], 'esper-dark': [esperDark, 0.6644],
+  straight: [gil, 1.7778], 'flush-slash': [sukuna, 1.7778], 'two-eyes': [twoEyes, 1.7778], tears: [tears, 1.7778], full: [full, 1.7778], 'two-esper': [twoEsper, 0.6644], 'esper-dark': [esperDark, 0.6644],
   'quads-lounge': [quadsLounge, 1.8011], 'straight-flush': [straightFlush, 1.4183], royal: [royal, 1.7778],
 } satisfies Record<string, [string, number]>;
 type ArtId = keyof typeof ART;
@@ -88,12 +89,12 @@ export type SceneId = Exclude<ArtId, 'tears' | 'esper-dark'>;
 const COMBOS: Record<number, [string[], SceneId[]]> = {
   0: [['СТАРШАЯ', 'КАРТА'], ['high-saber']],
   1: [['ПАРА'], ['pair-makima']],
-  2: [['ДВЕ', 'ПАРЫ'], ['two-eyes']],
+  2: [['ДВЕ', 'ПАРЫ'], ['two-eyes', 'two-esper']],
   3: [['СЕТ'], ['set-glass']],
   4: [['СТРИТ'], ['straight']],
   5: [['ФЛЕШ'], ['flush-slash']],
   6: [['ФУЛЛ-', 'ХАУС'], ['full']],
-  7: [['КАРЕ'], ['quads-esper', 'quads-lounge']],
+  7: [['КАРЕ'], ['quads-lounge']],
   8: [['СТРИТ-', 'ФЛЕШ'], ['straight-flush']],
   9: [['РОЯЛ-', 'ФЛЕШ'], ['royal']],
 };
@@ -103,7 +104,7 @@ const kept: HTMLImageElement[] = [];
 const WARM_MS = 620;
 /** Догружает картинки заранее, чтобы сцена не началась с пустого места */
 export function loadArt() {
-  if (!kept.length) for (const src of [...Object.values(ART).map(([file]) => file), gilDark, gilGlow, gate, gateRing, gateRings, chain, chainTip, strit, goldGlow, goldStar, goldHoop, goldRub, gilHand, makimaCard, makimaFlake, makimaGold, makimaRingA, makimaRingB, makimaRingC, setIris, setGlass, setNear, setLume, setFade, setWord, setSlab, setCrackA, setCrackB, setCrackC, saberDash, saberBlade, saberFx, sukunaBlades, sukunaMarks, sukunaPaint, crown, eyes, feathers, wheel, lilies, mist, petalsFar, petalsMid, petalsNear, moon, veil, word, wordDrips, wordRun, wordSoft, wordRunSoft, flameA, flameB, stones, esperGlow]) { const i = new Image(); i.src = src; kept.push(i); }
+  if (!kept.length) for (const src of [...Object.values(ART).map(([file]) => file), gilDark, gilGlow, gate, gateRing, gateRings, chain, chainTip, strit, goldGlow, goldStar, goldHoop, goldRub, gilHand, makimaCard, makimaFlake, makimaGold, makimaRingA, makimaRingB, makimaRingC, setIris, setGlass, setNear, setLume, setFade, setWord, setSlab, setCrackA, setCrackB, setCrackC, saberDash, saberBlade, saberFx, sukunaBlades, sukunaMarks, sukunaPaint, crown, eyes, feathers, wheel, lilies, mist, petalsFar, petalsMid, petalsNear, moon, veil, word, wordDrips, wordRun, wordSoft, wordRunSoft, flameA, flameB, stones, esperGlow, esperLick]) { const i = new Image(); i.src = src; kept.push(i); }
 }
 
 const css = (style: Record<string, string | number>) => style as CSSProperties;
@@ -262,7 +263,7 @@ const PANES = [
   }) };
 });
 /** Паутины трещин: у первой карты маленькая, у второй больше, у третьей на весь экран. Места те же, что у карт в combo.css (--px, --py) */
-const CRACKS = [[-15, -17, 0], [4, 0, 74], [-14, 17, 201]].flatMap(([x, y, turn], i) => [setCrackA, setCrackB, setCrackC].slice(0, i + 1).map((src, k) => ({ src, style: css({ '--px': x, '--py': y, '--turn': `${turn}deg`, '--span': [22, 77, 220][k], '--at': `calc(var(--t0) + var(--step) * ${i})` }) })));
+const CRACKS = [[-27, -20, 0], [-25, 21, 74], [3, -1, 201]].flatMap(([x, y, turn], i) => [setCrackA, setCrackB, setCrackC].slice(0, i + 1).map((src, k) => ({ src, style: css({ '--px': x, '--py': y, '--turn': `${turn}deg`, '--span': [22, 77, 250][k], '--at': `calc(var(--t0) + var(--step) * ${i})` }) })));
 /** Размытые осколки у самых глаз: [куда улетает, в vw и vh; какой из трёх; на сколько повернётся; задержка] */
 const NEAR = [[-62, -38, 1, 120, 0], [58, 46, 0, -150, 0.03], [-50, 58, 2, 90, 0.07], [66, -30, 2, -110, 0.1]].map(([x, y, kind, spin, late]) => css({ '--tx': `${x}vw`, '--ty': `${y}vh`, '--kind': kind, '--spin': `${spin}deg`, '--late': `${late}s` }));
 
@@ -369,14 +370,14 @@ const SCENES: Record<SceneId, (suit: string, suits: string) => ReactNode> = {
       <Bits of={WAFT} className="c-waft" />
     </>
   ),
-  'quads-esper': () => (
+  'two-esper': () => (
     <>
       <div className="c-blaze"><div><i /><i /><i /></div></div>
       <i className="c-rift" />
       <Bits of={RUBBLE_FAR} className="c-rubble" />
       <i className="c-surge" />
-      <Box id="quads-esper">
-        <i className="c-halo" /><Art id="esper-dark" /><Art id="quads-esper" className="is-full" />
+      <Box id="two-esper">
+        <i className="c-halo" /><Art id="esper-dark" /><Art id="two-esper" className="is-full" />
         <div className="c-gale"><i /><i /><i /><i /></div>
         <Bits of={TWIST_STONES} className="c-twist" />
       </Box>
@@ -422,7 +423,7 @@ const SCENES: Record<SceneId, (suit: string, suits: string) => ReactNode> = {
 };
 
 /** Надпись по частям: между ними стоит фигура */
-const SPLIT: Partial<Record<SceneId, string[]>> = { 'pair-makima': ['ПА', 'РА'], straight: ['С', 'Т', 'Р', 'И', 'Т'], 'flush-slash': ['ФЛ', 'ЕШ'], 'quads-esper': ['К', 'А', 'Р', 'Е'], royal: ['РОЯЛ', '-', 'ФЛЕШ'] };
+const SPLIT: Partial<Record<SceneId, string[]>> = { 'pair-makima': ['ПА', 'РА'], straight: ['С', 'Т', 'Р', 'И', 'Т'], 'flush-slash': ['ФЛ', 'ЕШ'], royal: ['РОЯЛ', '-', 'ФЛЕШ'] };
 
 /** Какая сцена будет в этой раздаче */
 export const sceneOf = (rank: number, handNo: number): SceneId => COMBOS[rank][1][comboIndex(rank, handNo)];
@@ -444,7 +445,7 @@ export function Combo({ rank, scene, kicker, cards, names, face, waiting = false
       <div className="c-back" />
       {art}
       <div className="c-text">
-        <strong>{lines.map((l, i) => <b key={i}>{scene === 'high-saber' ? [...l].map((ch, j) => <i key={j} style={css({ '--j': j + i * 2 })}>{ch}</i>) : l}{scene === 'full' && <Bits of={DRIPS[i]} className="c-drips" />}</b>)}</strong>
+        <strong>{lines.map((l, i) => <b key={i}>{scene === 'high-saber' || scene === 'two-esper' ? [...l].map((ch, j) => <i key={j} style={css({ '--j': j + i * 2 })}>{scene === 'two-esper' ? <span>{ch}</span> : ch}</i>) : l}{scene === 'full' && <Bits of={DRIPS[i]} className="c-drips" />}</b>)}</strong>
         <div className="c-cards">{cards.map((c, i) => <div key={c} className={rank === 6 && i > 2 ? 'is-pair' : undefined} style={css({ '--i': i, '--mid': i - (cards.length - 1) / 2 })}>{scene === 'flush-slash' ? <Sliced card={c} i={i} /> : <CardView card={c} />}</div>)}</div>
         <div className="c-who"><div>{face}</div><span>{names}</span></div>
       </div>

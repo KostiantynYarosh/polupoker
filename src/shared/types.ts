@@ -120,7 +120,7 @@ export type Mood = -2 | -1 | 0 | 1 | 2;
 export const CUTIN_MS = 1500;
 export const CUTIN_QUEUE = 4; // сколько врезок подряд показываем, остальные пропускаем
 /** Сцены к комбинациям на вскрытии, сколько идёт каждая. Ключ — handRank, сцены в том же порядке, что в COMBOS (combo.tsx) */
-export const COMBO_MS: Record<number, number[]> = { 0: [2400], 1: [2400], 2: [3700], 3: [5600], 4: [6700], 5: [3800], 6: [4500], 7: [3800, 5000], 8: [6500], 9: [7000] };
+export const COMBO_MS: Record<number, number[]> = { 0: [2400], 1: [2400], 2: [3700, 4500], 3: [5600], 4: [6700], 5: [3800], 6: [4500], 7: [5000], 8: [6500], 9: [7000] };
 /** С какой комбинации сервер ждёт конца сцены. Сцены слабее помещаются в обычную паузу после вскрытия */
 export const COMBO_WAIT_FROM = 3;
 /** Номер сцены в этой раздаче: если их несколько, они чередуются, у всех за столом одинаково */
@@ -128,6 +128,8 @@ export const comboIndex = (rank: number, handNo: number) => handNo % COMBO_MS[ra
 export const comboMs = (rank: number, handNo: number) => COMBO_MS[rank][comboIndex(rank, handNo)];
 /** Сначала видно, как открылись карты, и только потом врезка */
 export const COMBO_LEAD_MS = 600;
+/** Куш идёт после сцены комбинации: пауза на подготовку и сама сцена. Короткая — когда все сбросили и вскрытия не было */
+export const WIN_LEAD_MS = 400, WIN_MS = 5750, WIN_QUICK_MS = 3500;
 
 export const TRACK_COST = 1000;
 export const TRACK_MAX_SEC = 180;
@@ -163,6 +165,8 @@ export interface TableView {
   serverNow: number;
   isBombPot: boolean;
   gamble: GambleView | null;
+  /** куш: у победителя этой раздачи большой выигрыш. quick — все сбросили, вскрытия не было */
+  bigWin: { playerId: string; quick: boolean } | null;
   results: ResultsView | null;
   seats: (SeatView | null)[];
   me: MyView | null;
