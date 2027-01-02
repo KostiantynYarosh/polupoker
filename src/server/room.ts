@@ -1,5 +1,5 @@
 import {
-  BRIBE_MIN, BRIBE_PERCENT, COMBO_LEAD_MS, COMBO_MS, CUTIN_MS, CUTIN_QUEUE, DEBT_PERCENT, DEFAULT_SETTINGS, GAMBLE_BACK, MAX_SEATS, TRACK_COST, TRACK_MAX_SEC, TRACK_QUEUE,
+  BRIBE_MIN, BRIBE_PERCENT, COMBO_LEAD_MS, COMBO_WAIT_FROM, comboMs, CUTIN_MS, CUTIN_QUEUE, DEBT_PERCENT, DEFAULT_SETTINGS, GAMBLE_BACK, MAX_SEATS, TRACK_COST, TRACK_MAX_SEC, TRACK_QUEUE,
   type ActionMsg, type Award, type Card, type GambleView, type JokerColor, type LogEntry, type Mood, type Phase, type ResultsView, type SeatView,
   type Settings, type TableView, type TrackView,
 } from '../shared/types';
@@ -631,7 +631,7 @@ export class Room {
   /** Врезка с комбинацией победителя: время на рассматривание и на «Красное-чёрное» пойдёт после неё */
   private cutCombo() {
     const top = Math.max(-1, ...this.seats.map((s, i) => (s && s.won > 0 ? this.handRank(i) ?? -1 : -1)));
-    if (COMBO_MS[top]) this.cutUntil = Date.now() + this.cutLeft() + COMBO_LEAD_MS + COMBO_MS[top];
+    if (top >= COMBO_WAIT_FROM) this.cutUntil = Date.now() + this.cutLeft() + COMBO_LEAD_MS + comboMs(top, this.handNo);
   }
 
   /** 0 — старшая карта … 8 — стрит-флеш, 9 — роял-флеш */

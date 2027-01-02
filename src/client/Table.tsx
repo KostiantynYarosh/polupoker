@@ -103,7 +103,7 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
   }, [whisperKey]);
 
   // ── врезки и реплики ──
-  const { scene, leaving } = useScene(view);
+  const { scene, next, leaving } = useScene(view);
   const spoken = useSpoken(log, clockOffset);
 
   // ── итоги вечера: открываются у всех сразу, закрывает каждый сам ──
@@ -237,7 +237,7 @@ export function Table({ view, log, clockOffset }: { view: TableView; log: LogEnt
         dealer={<Homura mood={me ? me.mood : null} spoken={spoken} clockOffset={clockOffset} busy={!!scene} bored={view.paused || waiting} />} />
 
       {scene?.kind === 'allin' && <CutIn key={scene.id} name={scene.seat.name} leaving={leaving} face={sceneFace(scene.seat)} />}
-      {scene?.kind === 'combo' && <Combo key={scene.id} rank={scene.rank} scene={sceneOf(scene.rank, scene.handNo)} kicker={scene.kicker} cards={scene.cards} names={scene.names} leaving={leaving} face={sceneFace(scene.seat)} />}
+      {next?.kind === 'combo' && <Combo key={next.id} rank={next.rank} scene={sceneOf(next.rank, next.handNo)} kicker={next.kicker} cards={next.cards} names={next.names} waiting={!scene} leaving={leaving} face={sceneFace(next.seat)} />}
 
       {win && <BigWin key={win.id} name={win.seat.name} amount={win.seat.won} quick={win.quick} leaving={leaving} face={sceneFace(win.seat)} />}
 

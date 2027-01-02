@@ -119,8 +119,13 @@ export type Mood = -2 | -1 | 0 | 1 | 2;
 /** Врезка на олл-ин: сервер на это время придерживает следующие карты */
 export const CUTIN_MS = 1500;
 export const CUTIN_QUEUE = 4; // сколько врезок подряд показываем, остальные пропускаем
-/** Врезка с комбинацией на вскрытии: чем сильнее рука, тем дольше. Слабее сета — без врезки. Ключ — handRank */
-export const COMBO_MS: Record<number, number> = { 3: 3100, 4: 3300, 5: 3300, 6: 3500, 7: 3800, 8: 4000, 9: 4600 };
+/** Сцены к комбинациям на вскрытии, сколько идёт каждая. Ключ — handRank, сцены в том же порядке, что в COMBOS (combo.tsx) */
+export const COMBO_MS: Record<number, number[]> = { 0: [2400], 1: [2400], 2: [3700], 3: [5600], 4: [6700], 5: [3800], 6: [4500], 7: [3800, 5000], 8: [6500], 9: [7000] };
+/** С какой комбинации сервер ждёт конца сцены. Сцены слабее помещаются в обычную паузу после вскрытия */
+export const COMBO_WAIT_FROM = 3;
+/** Номер сцены в этой раздаче: если их несколько, они чередуются, у всех за столом одинаково */
+export const comboIndex = (rank: number, handNo: number) => handNo % COMBO_MS[rank].length;
+export const comboMs = (rank: number, handNo: number) => COMBO_MS[rank][comboIndex(rank, handNo)];
 /** Сначала видно, как открылись карты, и только потом врезка */
 export const COMBO_LEAD_MS = 600;
 

@@ -8,6 +8,8 @@
 .c-box { position: absolute; bottom: -4vh; left: 3vw; aspect-ratio: var(--ar); height: min(97vh, calc(54vw / var(--ar))); transform-origin: 50% 100%; }
 .c-art { position: absolute; inset: 0; width: 100%; height: 100%; }
 .c-text { position: absolute; z-index: 2; inset: 0 3vw 0 auto; width: 40vw; display: grid; align-content: center; justify-items: center; gap: 3.4vh; text-align: center; }
+/* ждёт показа: не ноль, иначе браузер не станет готовить картинки */
+.combo.is-waiting > .c-shake { opacity: .004; }
 .combo strong { font-size: min(calc(51vw / var(--letters)), 27vh); line-height: .86; font-weight: 900; letter-spacing: -.045em; white-space: nowrap; transform: skewX(-9deg); animation: c-word .2s var(--word) var(--ease) backwards; }
 .combo strong b { display: block; font-weight: inherit; }
 .c-cards { display: flex; justify-content: center; gap: calc(var(--card) * .09); }
@@ -21,306 +23,843 @@
 
 @keyframes c-word { from { opacity: 0; transform: skewX(-9deg) scale(2.1); } }
 @keyframes c-slam { from { opacity: 0; transform: scale(2.8) rotate(9deg); } 40% { opacity: 1; } }
-@keyframes c-fall { from { transform: translateY(-30vmax) rotate(0); } to { transform: translateY(130vmax) rotate(500deg); } }
 @keyframes c-rise { from { transform: translateY(0) rotate(0); } to { transform: translateY(-130vh) rotate(var(--turn, 0deg)); } }
-@keyframes c-in-left { from { transform: translateX(-110vw); } }
-@keyframes c-in-right { from { transform: translateX(110vw); } }
-@keyframes c-in-top { from { transform: translateY(-110vh); } }
-@keyframes c-in-bottom { from { transform: translateY(110vh); } }
-@keyframes c-pop { from { transform: scale(0); } }
 
-/* ── старшая карта: сидит в худи и думает, карта ждёт рубашкой вверх и переворачивается на месте ── */
-.c-high { --bg: #dcd6f5; --fg: #1d1a33; --card: min(25vh, 15vw); --word: 1.24s; }
-.c-high .c-box { left: 14vw; height: 100vh; transform-origin: 50% 100%; animation: c-in-bottom .55s .08s var(--ease) backwards, c-sigh 1.7s .64s ease-in-out infinite alternate; }
-.c-think { position: absolute; left: -47%; top: 5%; display: flex; gap: 1.6vh; padding: 2.6vh 2.8vh; border-radius: 9vh; background: var(--white); box-shadow: 0 0 0 4px var(--fg); transform-origin: 100% 100%; animation: c-pop .22s .38s var(--bounce) backwards; }
-.c-think::after { content: ''; position: absolute; right: -1.6vh; bottom: -2.4vh; width: 2.4vh; height: 2.4vh; border-radius: 50%; background: var(--white); box-shadow: 0 0 0 4px var(--fg); }
-.c-think i { width: 2vh; height: 2vh; border-radius: 50%; background: var(--fg); animation: c-pop .18s .52s var(--bounce) backwards; }
-.c-think i:nth-child(2) { animation-delay: .68s; }
-.c-think i:nth-child(3) { animation-delay: .84s; }
-.c-high .c-cards { perspective: 120vh; }
-.c-high .c-cards > div { position: relative; rotate: -7deg; transform-style: preserve-3d; animation: c-bulb .26s .22s var(--bounce) backwards, c-flip .5s 1s backwards; }
-.c-high .c-cards > div::after { content: ''; position: absolute; inset: 0; border-radius: calc(var(--card) * .075); background: var(--fg); box-shadow: inset 0 0 0 calc(var(--card) * .045) var(--fg), inset 0 0 0 calc(var(--card) * .06) var(--white); transform: rotateY(180deg); backface-visibility: hidden; }
-.c-high .c-cards .card { backface-visibility: hidden; }
-/* покачивания начинаются из покоя: если начать сразу с наклона, картинка дёрнется в конце выезда */
-@keyframes c-sigh { to { transform: rotate(1.4deg) scaleY(1.01); } }
-@keyframes c-flip { from { transform: rotateY(180deg); animation-timing-function: cubic-bezier(.5, 0, .8, .5); } 45% { transform: translateY(-3vh) rotateY(90deg) scale(1.1); animation-timing-function: cubic-bezier(.2, .5, .4, 1); } 80% { transform: rotateY(-9deg); animation-timing-function: ease-in-out; } }
+/* ── старшая карта, меч: одна карта и один удар. Рыцарь замер, остриё у самой карты, и только она в тени. Вспышка на острие, рывок, меч проходит
+   карту насквозь, и она загорается. Она повёрнута лицом к мечу, поэтому клинок виден до середины, а остриё выходит из-за дальнего края.
+   Всё на картинке считается в её пикселях: --u это один, остриё в точке 816 на 233,5, в карту клинок входит в точке 700 на 230,3.
+   Клинок поверх карты (.is-over) едет вместе с фигурой, а окно, в котором он виден, вместе с картой: правый край окна всегда на прорезе ── */
+.c-high-saber { --bg: #04060c; --fg: #eef1f8; --pic: min(118vh, 57vw); --u: calc(var(--pic) / 928); --left: 1vw; --top: calc(50vh - var(--pic) * .49); --card: calc(var(--pic) * .235); --go: .2s; --hit: .23s; --word: .36s; --back: .22; --span: 45vw; --right: 3.6vw; --floor: 6vh; }
+.c-high-saber .c-shake { isolation: isolate; transform-origin: 46% 24%; animation: c-kick var(--ms) cubic-bezier(.2, .6, .3, 1) backwards, c-jar .42s var(--hit) backwards; }
+.c-high-saber .c-box { left: var(--left); top: var(--top); bottom: auto; height: var(--pic); animation: c-rush 1.15s var(--go) cubic-bezier(.02, .85, .08, 1) backwards, c-brace var(--go) ease-in-out; }
+.c-thrust { position: absolute; z-index: 2; inset: 0; clip-path: inset(-20vh calc(100vw - var(--left) - var(--u) * 700) -20vh -60vw); }
+.c-thrust, .c-thrust > div { animation: c-pushed 1.1s var(--hit) cubic-bezier(.1, .7, .4, 1) backwards; }
+.c-thrust > div { --push: -.024; position: absolute; inset: 0; }
+.c-dawn { position: absolute; inset: 0; background: radial-gradient(60vw 34vh at 46vw 22vh, rgb(255 222 150 / .07), transparent), radial-gradient(52vw 78vh at 24vw 46vh, rgb(74 108 178 / .42), rgb(34 54 104 / .2) 55%, transparent); animation: c-emerge .08s backwards; }
+.c-high-saber .c-art { animation: c-emerge .08s backwards; }
+.c-high-saber .c-art.is-smear { left: -17.1%; width: 117.1%; opacity: 0; animation: c-smear .5s var(--go) ease-out; }
+.c-high-saber .c-art.is-blood { opacity: 1; clip-path: inset(0 0 66% 0); transform-origin: 73.4% 25.2%; animation: c-spurt 1.5s var(--hit) cubic-bezier(.08, .8, .2, 1) backwards; }
+.c-high-saber .c-art.is-dust { opacity: 1; clip-path: inset(54% 0 0 0); transform-origin: 56% 86%; animation: c-puff 1.9s calc(var(--hit) + .02s) cubic-bezier(.1, .7, .25, 1) backwards; }
+.c-wink { position: absolute; left: 73.4%; top: 25.2%; width: 30vh; height: 30vh; margin: -15vh; opacity: 0; background: radial-gradient(50% 1.1% at 50% 50%, #fff, rgb(255 240 205 / .7) 40%, transparent), radial-gradient(1.1% 50% at 50% 50%, #fff, rgb(255 240 205 / .7) 40%, transparent), radial-gradient(14% 14% at 50% 50%, rgb(255 244 220 / .9), transparent); animation: c-wink .19s .05s ease-in-out; }
+.c-ray { position: absolute; left: 73.3%; top: 25.15%; width: 120vw; height: .3vh; margin-top: -.15vh; transform-origin: 0 50%; rotate: 1.6deg; }
+.c-ray::before { content: ''; position: absolute; left: -26vw; top: -8vh; width: 78vw; height: 16vh; background: radial-gradient(closest-side, rgb(255 232 186 / .3), rgb(255 222 160 / .1) 50%, transparent); animation: c-rayglow 1s var(--hit) ease-out backwards; }
+.c-ray::after { content: ''; position: absolute; inset: 0; transform-origin: 0 50%; clip-path: polygon(0 50%, 10% 0, 100% 0, 100% 100%, 10% 100%); background: linear-gradient(90deg, #fff, #fff1cf 12%, rgb(255 228 168 / .75) 34%, rgb(255 216 136 / .22) 52%, transparent 62%); animation: c-bolt .8s calc(var(--hit) + .02s) cubic-bezier(.1, .8, .2, 1) backwards; }
+.c-gold { position: absolute; inset: 0; animation: c-emerge .5s var(--hit) backwards; }
+.c-gold i { position: absolute; width: calc(.5vmin * var(--s)); height: calc(.5vmin * var(--s)); border-radius: 50%; background: #ffe2a0; box-shadow: 0 0 1.1vmin .12vmin rgb(255 196 92 / .55); animation: c-breeze var(--drop) var(--late) linear infinite; }
+.c-high-saber .c-text { z-index: auto; inset: 0; width: auto; display: block; text-align: left; }
+.c-high-saber .c-cards { position: absolute; z-index: 1; left: calc(var(--left) + var(--u) * 700 - var(--card) * .35); top: calc(var(--top) + var(--u) * 230.3 - var(--card) * .5); perspective: calc(var(--card) * 4.4); animation: c-pushed 1.1s var(--hit) cubic-bezier(.1, .7, .4, 1) backwards, c-unlit .36s var(--hit) ease-out backwards; }
+.c-high-saber .c-cards > div { position: relative; transform-style: preserve-3d; transform: rotateY(-27deg) rotate(1.6deg); animation: c-skewer 2s backwards; }
+.c-high-saber .c-cards .card { background: linear-gradient(97deg, #a3aec8, #d9dfec 34%, #fbfaf6 62%, #fff6e2); box-shadow: inset 0 0 0 max(1px, calc(var(--card) * .006)) rgb(255 250 236 / .9), 0 0 calc(var(--card) * .16) rgb(255 232 186 / .28); }
+/* прорез там, где вошёл клинок, и тень клинка на карте */
+.c-high-saber .c-cards > div::before { content: ''; position: absolute; z-index: 1; left: 0; right: 47.4%; top: 44.6%; height: 13%; background: radial-gradient(3.4% 34% at 96.6% 41%, #070a14 82%, transparent), linear-gradient(90deg, rgb(20 28 54 / .5), rgb(20 28 54 / .62) 92%, transparent 97%) 0 62% / 100% 46% no-repeat; rotate: .2deg; transform: translateZ(.5px); filter: blur(calc(var(--card) * .004)); animation: c-emerge .08s calc(var(--hit) + .05s) backwards; }
+.c-high-saber strong { position: absolute; z-index: 1; right: var(--right); bottom: calc(var(--floor) + clamp(15px, min(1.6vw, 3.3vh), 30px) * 2.7 + 3vh); width: var(--span); display: grid; gap: 1.5vw; font-size: var(--span); line-height: 1; letter-spacing: 0; transform: none; animation: none; }
+/* строки подогнаны под одну ширину: цифра — сколько кеглей занимает слово */
+.c-high-saber strong b { display: flex; align-items: center; height: .71em; font-size: calc(1em / 5.25); perspective: 5em; }
+.c-high-saber strong b:last-child { font-size: calc(1em / 3.55); }
+.c-high-saber strong i { flex: none; margin-inline: -.01em; font-style: normal; color: transparent; background: linear-gradient(105deg, transparent 41%, rgb(255 234 184 / .85) 47%, #fff 50%, rgb(255 234 184 / .85) 53%, transparent 59%) 120% 0 / 320% 100% no-repeat, linear-gradient(168deg, #f8fafe 14%, #d3dbeb 40%, #909fc0 66%, #bcc7de 75%, #7686aa 94%); background-clip: text; -webkit-background-clip: text; animation: c-vane .72s calc(var(--word) + var(--j) * .034s) cubic-bezier(.2, .8, .3, 1) backwards, c-sheen .34s calc(.86s + var(--j) * .085s) linear backwards; }
+.c-high-saber .c-who { position: absolute; left: calc(100vw - var(--span) - var(--right)); bottom: var(--floor); font-size: clamp(15px, min(1.6vw, 3.3vh), 30px); animation: cut-dim .4s calc(var(--word) + .36s) backwards; }
+@keyframes c-kick { from { transform: scale(1.045); } }
+@keyframes c-jar { 14% { translate: 1vw 0; animation-timing-function: ease-in-out; } 46% { translate: -.3vw 0; animation-timing-function: ease-in-out; } }
+@keyframes c-rush { from { transform: translateX(calc(var(--pic) * var(--back) * -1)); } }
+@keyframes c-brace { to { translate: calc(var(--pic) * -.022) 0; } }
+@keyframes c-emerge { from { opacity: 0; } }
+@keyframes c-smear { 7% { opacity: .95; } 30% { opacity: .6; } }
+@keyframes c-spurt { from { opacity: 0; transform: translateX(-4%) scale(.2); } 12% { opacity: 1; } }
+@keyframes c-puff { from { opacity: 0; transform: scale(.2, .1); } 20% { opacity: 1; } }
+@keyframes c-wink { from { transform: scale(.1) rotate(-30deg); opacity: 0; } 45% { transform: none; opacity: 1; } to { transform: scale(.3) rotate(20deg); opacity: 0; } }
+@keyframes c-rayglow { from { opacity: 0; transform: scaleX(.3); } 12% { opacity: 1; transform: scale(1, 2.4); } }
+@keyframes c-bolt { from { transform: scale(0, 6); } 14% { transform: scale(1, 6); } }
+@keyframes c-breeze { from { transform: translate(-6vw, 2.4vh); opacity: 0; } 30%, 65% { opacity: .9; } to { transform: translate(7vw, -4vh); opacity: 0; } }
+@keyframes c-pushed { 9% { transform: translateX(calc(var(--pic) * var(--push, .024))); animation-timing-function: cubic-bezier(.3, 0, .2, 1); } }
+@keyframes c-unlit { from { filter: brightness(.27); } }
+@keyframes c-skewer {
+  from { transform: translateY(1vh) rotateY(-13deg) rotate(-3deg); animation-timing-function: ease-in-out; }
+  11.5% { transform: rotateY(-20deg) rotate(-.5deg); animation-timing-function: cubic-bezier(.2, .6, .5, 1); }
+  17% { transform: rotateY(-50deg) rotate(7deg); animation-timing-function: ease-in-out; }
+  29% { transform: rotateY(-17deg) rotate(-1.5deg); animation-timing-function: ease-in-out; }
+  43% { transform: rotateY(-32deg) rotate(3deg); animation-timing-function: ease-in-out; }
+  62% { transform: rotateY(-25deg) rotate(1deg); animation-timing-function: ease-in-out; }
+}
+@keyframes c-vane { from { opacity: 0; transform: translateX(.3em) rotateY(105deg); } 24% { opacity: 1; } 64% { transform: rotateY(-15deg); animation-timing-function: ease-in-out; } }
+@keyframes c-sheen { from { background-position: -40% 0, 0 0; } }
+.room.is-choosing .c-high-saber { --floor: 84px; }
+/* вертикальный экран: слово наверху, под ним удар */
+@media (orientation: portrait) {
+  .c-high-saber { --back: .25; --pic: min(100vw, 60vh); --left: calc(50vw - var(--u) * 432); --top: 42vh; --span: min(86vw, 62vh); --right: calc(50vw - var(--span) / 2); }
+  .combo.c-high-saber { --card: calc(var(--pic) * .3); }
+  .combo.c-high-saber .c-box { left: var(--left); bottom: auto; translate: none; height: var(--pic); }
+  .combo.c-high-saber .c-text { inset: 0; width: auto; height: auto; }
+  .combo.c-high-saber strong { bottom: calc(100vh - 11vh - var(--span) * .37); gap: 3vw; font-size: var(--span); }
+  .c-high-saber .c-who { top: calc(13.5vh + var(--span) * .37); bottom: auto; font-size: clamp(14px, 2vh, 28px); }
+  .c-dawn { background: radial-gradient(95vw 42vh at 42vw calc(var(--top) + var(--pic) * .5), rgb(74 108 178 / .42), rgb(34 54 104 / .18) 55%, transparent); }
+  .room.is-choosing .c-high-saber { --top: 35vh; }
+}
 
-/* ── пара, школьницы: прибегают с двух сторон, сталкиваются плечами, из середины летят сердечки ── */
-.c-pair-girls { --bg: #f6c3cf; --fg: #2c2030; --card: min(22vh, 13vw); --step: 0s; --word: .58s; }
-.c-pair-girls .c-box { bottom: -8vh; animation: c-hop .36s .44s ease-out, c-hop .36s 1.15s ease-out, c-hop .36s 1.6s ease-out; transform-origin: 50% 100%; }
-.c-pair-girls .is-a { clip-path: polygon(0 0, 46% 0, 46% 36%, 53% 40%, 52% 70%, 45% 83%, 42% 100%, 0 100%); animation: c-in-left .34s .1s cubic-bezier(.4, 0, .9, .8) backwards; }
-.c-pair-girls .is-b { clip-path: polygon(45.8% 0, 100% 0, 100% 100%, 41.8% 100%, 44.8% 83%, 51.8% 70%, 52.8% 40%, 45.8% 36%); animation: c-in-right .34s .1s cubic-bezier(.4, 0, .9, .8) backwards; }
-.c-hearts { position: absolute; left: 48%; top: 20%; color: var(--red-ink); }
-.c-hearts i { position: absolute; width: calc(6vmin * var(--s)); height: calc(6vmin * var(--s)); margin: calc(-3vmin * var(--s)); opacity: 0; animation: c-heart 1.2s calc(.46s + var(--late)) ease-out backwards; }
-.c-hearts svg { display: block; width: 100%; height: 100%; }
-.c-petals, .c-rocks { position: absolute; inset: 0; }
-.c-petals i { position: absolute; top: 0; width: calc(2.4vmin * var(--s)); height: calc(1.6vmin * var(--s)); border-radius: 100% 0 100% 0; background: var(--white); animation: c-fall var(--drop) var(--late) linear infinite; }
-.c-pair-girls .c-cards > div, .c-pair-girls .c-cards > div { animation: c-in-left .3s var(--t0) var(--ease) backwards; }
-.c-pair-girls .c-cards > div + div { animation-name: c-in-right; }
-@keyframes c-hop { 0% { transform: scale(1.04, .95); } 45% { transform: translateY(-4.5vh) scale(.985, 1.02); } 85% { transform: scale(1.02, .98); } }
-@keyframes c-heart { from { opacity: 1; transform: scale(0); } 35% { opacity: 1; transform: translate(calc(var(--x) * .7), calc(var(--y) * .7)) scale(1.15) rotate(var(--turn)); } 70% { opacity: 1; } to { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--turn)); } }
+/* ── пара, Макима: чёрная икона. За головой раскрываются три кольца, как её зрачок и как нимб, на их фоне стоит тёмная фигура. Потом её находит
+   свет, над двумя ладонями поднимаются две карты, а слово от середины в обе стороны покрывается сусальным золотом.
+   Всё на картинке считается в её пикселях (1920 на 1080): --u это один, центр колец в точке 905 на 205 ── */
+.c-pair-makima { --bg: #020202; --fg: #f3e7cf; --pic: min(98vh, 57vw); --u: calc(var(--pic) / 1080); --left: calc(50vw - var(--u) * 960); --top: calc(100vh - var(--pic)); --card: calc(var(--u) * 200); --em: calc(var(--u) * 404); --floor: 2.2vh; --t0: .26s; --step: .18s; --word: .48s; }
+.c-pair-makima .c-shake { isolation: isolate; }
+.c-pair-makima .c-back { z-index: -3; }
+.c-pair-makima .c-box { z-index: -1; left: var(--left); top: var(--top); bottom: auto; height: var(--pic); transform-origin: 47% 19%; animation: c-nearing var(--ms) cubic-bezier(.15, .7, .3, 1) backwards; }
+.c-pair-makima .c-art { animation: c-waken .9s .14s cubic-bezier(.3, .1, .3, 1) backwards; }
+.c-nimb { position: absolute; left: calc(var(--u) * 345); top: calc(var(--u) * -355); width: calc(var(--u) * 1120); animation: c-nimb-in 2.2s calc(.03s + var(--i) * .09s) cubic-bezier(.1, .75, .15, 1) backwards; }
+.c-pair-makima .c-text { inset: 0; width: auto; display: block; perspective: 140vh; }
+.c-pair-makima strong { position: absolute; right: calc(var(--left) + var(--u) * 52); bottom: calc(var(--floor) + var(--u) * 102); display: flex; gap: .035em; font-size: var(--em); line-height: 1; letter-spacing: -.02em; color: transparent; transform: none; animation: none; }
+.c-pair-makima strong b { height: .76em; display: flex; align-items: center; background: linear-gradient(rgb(255 244 212 / .42), transparent 36%, transparent 54%, rgb(28 13 0 / .66)), url('./art/combo/makima-gold.webp') 0 var(--foil, 0%) / 100% 200%; background-clip: text; -webkit-background-clip: text; mask: url('./art/combo/makima-flake.webp') 50% 0 / 500% 100% no-repeat; animation: c-gilded .88s var(--word) cubic-bezier(.3, .2, .25, 1) backwards; }
+.c-pair-makima strong b + b { --foil: 100%; --edge: 100%; --part: -1; }
+.c-pair-makima .c-cards > div { --x: 300; --y: 714; --turn: 1; position: absolute; left: calc(var(--left) + var(--u) * var(--x)); top: calc(var(--top) + var(--u) * var(--y)); translate: -50% -50%; transform: rotate(calc(var(--turn) * -7deg)) rotateY(calc(var(--turn) * 16deg)); animation: c-conjure 1.05s calc(var(--t0) + var(--i) * var(--step)) cubic-bezier(.1, .75, .2, 1) backwards; }
+.c-pair-makima .c-cards > div + div { --x: 1334; --y: 142; --turn: -1; --side: 100%; }
+.c-pair-makima .c-cards .card { background: #fff6e4 url('./art/combo/makima-card.webp') var(--side, 0%) 0 / 200% 100%; box-shadow: 0 0 0 max(1px, calc(var(--card) * .01)) #a97c34, 0 0 calc(var(--card) * .3) rgb(226 168 78 / .26), 0 2vh 4vh rgb(0 0 0 / .8); animation: c-hanging 1.5s calc(var(--t0) + .8s + var(--i) * var(--step)) ease-in-out infinite alternate; }
+.c-pair-makima .c-who { position: absolute; right: calc(var(--left) + var(--u) * 60); bottom: var(--floor); max-width: 44vw; font-size: clamp(14px, calc(var(--u) * 32), 30px); animation: cut-dim .5s calc(var(--word) + .36s) backwards; }
+.c-pair-makima .c-who > div { width: 2.3em; height: 2.3em; box-shadow: 0 0 0 2px #b98a3e; }
+.room.is-choosing .c-pair-makima { --floor: 84px; }
+/* на вертикальном экране фигура во всю ширину, слово под фигурой */
+@media (orientation: portrait) {
+  .combo.c-pair-makima { --h: min(1vw, .46vh); --u: calc(var(--h) * .0682); --pic: calc(var(--u) * 1080); --left: calc(50vw - var(--u) * 936); --rise: 19vh; --top: calc(var(--rise) + var(--h) * 25); --card: calc(var(--h) * 24); --em: calc(var(--h) * 33); }
+  .combo.c-pair-makima .c-box { left: var(--left); bottom: auto; translate: none; height: var(--pic); }
+  .combo.c-pair-makima .c-text { inset: 0; width: auto; height: auto; }
+  .combo.c-pair-makima strong { right: auto; bottom: auto; left: 50vw; top: calc(var(--top) + var(--u) * 1010); translate: -50% 0; font-size: var(--em); }
+  .c-pair-makima .c-who { right: auto; bottom: auto; left: 50vw; top: calc(var(--top) + var(--u) * 1010 + var(--em) * .76 + 2vh); max-width: 84vw; translate: -50% 0; font-size: clamp(15px, 2vh, 28px); }
+  .room.is-choosing .combo.c-pair-makima { --rise: 11vh; }
+  .c-pair-makima .c-cards > div { --x: 392; --y: 592; }
+  .c-pair-makima .c-cards > div + div { --x: 1290; --y: 36; }
+}
+@keyframes c-nearing { from { transform: scale(1.07); } }
+@keyframes c-waken { from { filter: brightness(0); } }
+@keyframes c-nimb-in { from { opacity: 0; transform: scale(.72) rotate(calc((var(--i) - .9) * 70deg)); } 24% { opacity: 1; } }
+@keyframes c-gilded { from { mask-position: var(--edge, 0%) 0; transform: translateX(calc(var(--part, 1) * .06em)); } }
+@keyframes c-conjure { from { opacity: 0; filter: brightness(.15); transform: translateY(21vh) rotate(calc(var(--turn) * 10deg)) rotateY(calc(var(--turn) * -96deg)) scale(.8); } 20% { opacity: 1; } }
+@keyframes c-hanging { to { transform: translateY(-.9vh); } }
 
-/* ── пара, рога и повязка: вламываются в кадр и ржут ── */
-.c-pair-devils { --bg: #d81f2c; --card: min(22vh, 13vw); --word: .5s; }
-.c-pair-devils .c-box { bottom: -5vh; animation: c-barge .26s .08s cubic-bezier(.5, 0, .9, .6) backwards; }
-.c-pair-devils .c-art { transform-origin: 50% 100%; animation: c-laugh .3s .4s steps(3) infinite; }
-.c-pair-devils .c-shake { animation: jolt .2s .34s; }
-.c-ha { position: absolute; inset: 0; }
-.c-ha i { position: absolute; translate: -50% -50%; rotate: var(--turn); font: 900 calc(9vmin * var(--s)) / 1 'Golos Text Variable', sans-serif; letter-spacing: -.05em; color: var(--white); -webkit-text-stroke: .9vmin var(--black); paint-order: stroke fill; animation: c-ha .2s var(--late) var(--bounce) backwards, c-laugh .24s var(--late) steps(2) infinite; }
-@keyframes c-barge { from { transform: scale(2.6) translateY(30%); opacity: 0; } 30% { opacity: 1; } }
-@keyframes c-laugh { 0% { transform: translateY(0) rotate(-.5deg); } 50% { transform: translateY(-1.8%) rotate(.6deg); } to { transform: translateY(0) rotate(-.5deg); } }
-@keyframes c-ha { from { scale: 0; } }
+/* на широком экране низ сцены поднимается над кнопками */
+@media (min-width: 700px), (orientation: landscape) { .room.is-choosing .c-quads-lounge .c-who { bottom: 84px; } .room.is-choosing .c-two-eyes { --floor: 84px; } .room.is-choosing .c-full { --floor: 84px; } }
 
-/* ── две пары: экран делят наискось, одни падают сверху, другие вылетают снизу. Чёрная полоса стоит сразу: за ней прячется обрезанный низ картинок ── */
-.c-two-pair { --card: min(17vh, 9vw); --t0: .5s; --step: .09s; --word: .85s; }
-.c-half { position: absolute; inset: 0; background: #d81f2c; clip-path: polygon(0 0, 54% 0, 44% 100%, 0 100%); animation: c-in-top .3s .06s cubic-bezier(.5, 0, .8, .7) backwards; }
-.c-half.is-b { background: #f6c3cf; clip-path: polygon(54.5% 0, 100% 0, 100% 100%, 44.5% 100%); animation-name: c-in-bottom; animation-delay: .22s; }
-.c-two-pair .c-box { bottom: 20vh; left: 1vw; height: min(70vh, calc(49vw / var(--ar))); animation: c-sink var(--ms) .1s ease-out backwards; }
-.c-two-pair .is-b .c-box { left: auto; right: 0; animation-name: c-lift; }
-.c-two-pair .c-shake { animation: jolt .18s .32s, jolt .18s .5s; }
-.c-two-pair .c-text { --lift: 0px; inset: auto -3vw -9vh; width: auto; height: calc(40vh + var(--lift)); padding: 0 6vw calc(9vh + var(--lift)); grid-auto-flow: column; align-items: center; justify-content: center; gap: 4vw; background: var(--black); rotate: -2deg; }
-.c-two-pair strong { font-size: min(calc(44vw / var(--letters)), 13vh); }
-/* над кнопками надпись поднимается, а чёрная полоса остаётся до самого низа */
-@media (min-width: 700px), (orientation: landscape) { .room.is-choosing .c-two-pair .c-text { --lift: 72px; } .room.is-choosing .c-flush-red .c-text { bottom: 96px; } .room.is-choosing .c-straight { --rise: 2.6vh; } .room.is-choosing .c-straight .c-text { bottom: 72px; } }
-@keyframes c-sink { from { transform: translateY(-9%); } }
-@keyframes c-lift { from { transform: translateY(9%); } }
+/* ── две пары, тысяча глаз: в черноте с каждой картой открывается волна глаз, и зрачки провожают карты слева направо. Карты легли, короткая тишина, и глаза
+   закрываются все разом. Удар: загорается фигура, глаза распахиваются, и вместо зрачков у них масти: слева первой пары, справа второй.
+   Камера при этом чуть отъезжает от лица. Крупнее --close не брать: картинка небольшая, вблизи зубы мутные.
+   Слова разъезжаются из-за карт, поверх плеч: за ними «П» не прочесть. Глаза не сплющиваются в полоску, а вырастают из пустоты вокруг зрачка и так же в ней тают ── */
+.c-two-eyes { --bg: var(--black); --fg: #f4eef6; --ink: #0a0308; --card: min(18vh, 7.8vw); --t0: .28s; --step: .187s; --shut: 1.34s; --word: 1.52s; --close: 1.3; --pic: min(104vh, 58vw); --base: -3vh; --floor: 3vh; --size: min(11.2vw, 30vh); --shift: 75%; }
+.c-two-eyes .c-shake { isolation: isolate; animation: c-slam-shake .5s var(--word); }
+.c-two-eyes .c-back { z-index: -3; }
+.c-two-eyes .c-box { left: 50%; bottom: var(--base); height: var(--pic); translate: -50% 0; transform-origin: 50% 46%; animation: c-approach var(--ms) ease-out backwards; }
+.c-aura, .c-nimbus { position: absolute; z-index: -2; left: 50%; bottom: calc(var(--pic) * .54 + var(--base)); width: calc(var(--pic) * 1.5); height: calc(var(--pic) * 1.5); margin: 0 0 calc(var(--pic) * -.75) calc(var(--pic) * -.75); }
+.c-aura { background: radial-gradient(closest-side, rgb(140 6 16 / .5), rgb(70 3 10 / .24) 42%, transparent 88%); animation: c-aura 1.3s var(--word) ease-out backwards; }
+.c-nimbus { fill: none; stroke: #c81320; stroke-width: 2; opacity: .6; animation: c-halo 1.1s var(--word) var(--ease) backwards, c-orbit 60s linear infinite; }
+.is-figure { transform-origin: 49.9% 49.7%; }
+.is-figure { animation: c-strike .6s var(--word) cubic-bezier(.12, .8, .2, 1) backwards; }
+.is-tears { animation: c-pour 1.3s calc(var(--word) + .2s) cubic-bezier(.4, 0, .6, 1) backwards; }
+.c-eyes { position: absolute; inset: 0; transform-origin: 50% 46%; }
+.c-eyes i { position: absolute; aspect-ratio: 4 / 3; translate: -50% -50%; rotate: var(--tilt); background: url('./art/combo/eyes.webp') calc(var(--kx) * 100% / 7) calc(var(--ky) * 20%) / 800% 600%; animation: c-wide .46s calc(var(--word) + var(--near)) backwards; }
+/* моргает каждый третий: тает и проступает снова */
+.c-eyes i:nth-child(3n) { animation: c-wide .46s calc(var(--word) + var(--near)) backwards, c-blink .5s calc(var(--word) + var(--idle)) ease-in-out; }
+.c-eyes .suit, .c-eyes b { position: absolute; left: 50%; top: 50%; width: var(--mark); height: auto; aspect-ratio: 1; translate: -50% -50%; }
+.c-eyes .suit { display: block; color: var(--ink); rotate: calc(var(--tilt) * -1); }
+.c-eyes .is-red .suit { color: var(--red-ink); }
+/* дальние глаза тёмные, чёрной масти там нужен светлый край */
+.c-eyes i:nth-child(-n + 14):not(.is-red) .suit { stroke: rgb(176 180 226 / .8); stroke-width: 1.1; overflow: visible; }
+.c-eyes.is-watching { visibility: hidden; animation: c-seen var(--word); }
+.c-eyes.is-watching i { animation: c-lid .36s calc(var(--t0) + var(--late)) backwards, c-shut .12s var(--shut) ease-in forwards; }
+.c-eyes i:nth-child(-n + 14) .suit { opacity: .78; }
+.c-eyes b { width: calc(var(--mark) * .8); border-radius: 50%; background: radial-gradient(closest-side, var(--ink) 72%, transparent); animation: c-gaze 1s var(--t0) ease-in-out both; }
+.c-two-eyes .c-text { z-index: auto; inset: 0; width: auto; display: block; }
+.c-two-eyes strong { position: absolute; left: 0; right: 0; bottom: var(--floor); display: grid; grid-template-columns: 1fr 1fr; column-gap: calc(var(--card) * 3.8); font-size: var(--size); line-height: .74; letter-spacing: -.03em; transform: none; animation: cut-dim .08s var(--word) backwards; }
+.c-two-eyes strong b { padding-block: .03em; color: transparent; background: linear-gradient(transparent 40%, rgb(0 0 0 / .5)), linear-gradient(105deg, #5e060d, #c8121e 20%, #850a14 36%, #ff5147 50%, #b90f1b 63%, #dd232c 82%, #6c0710) 0 0 / 220% 100%; background-clip: text; animation: c-part-left .6s var(--word) cubic-bezier(.1, .8, .2, 1) backwards, c-foil 1.5s var(--word) cubic-bezier(.3, 0, .2, 1) backwards; }
+/* оба слова на одном расстоянии от середины фигуры, сразу за картами */
+.c-two-eyes strong b:first-child { justify-self: end; letter-spacing: .01em; margin-right: -.05em; }
+.c-two-eyes strong b + b { justify-self: start; letter-spacing: -.045em; margin-left: -.05em; }
+.c-two-eyes strong b + b { animation-name: c-part-right, c-foil; }
+.c-two-eyes .c-cards { position: absolute; left: 0; right: 0; bottom: calc(var(--floor) + 11vh); gap: calc(var(--card) * .06); animation: c-hush var(--word); }
+.c-two-eyes .c-cards > div { translate: 0 calc(var(--mid) * var(--mid) * 2.4%); rotate: calc(var(--mid) * 5.5deg); }
+/* пары держатся порознь, между ними грудь */
+.c-two-eyes .c-cards > div:nth-child(3) { margin-left: calc(var(--card) * .34); }
+.c-two-eyes .c-cards > div { animation: c-spread .36s calc(var(--t0) + var(--i) * var(--step)) cubic-bezier(.15, .7, .25, 1) backwards; }
+.c-two-eyes .c-who { position: absolute; left: 50%; bottom: var(--floor); translate: -50% 0; font-size: clamp(15px, min(1.7vw, 3.4vh), 30px); animation: cut-dim .4s calc(var(--word) + .3s) backwards; }
+.c-two-eyes .c-glitter { z-index: -1; }
+.c-two-eyes .c-glitter i { width: calc(.5vmin * var(--s)); height: calc(.5vmin * var(--s)); background: #e3202b; box-shadow: 0 0 1vmin .1vmin rgb(220 20 30 / .6); }
+@keyframes c-lid { from { opacity: 0; transform: scale(.3); } 62% { opacity: 1; transform: scale(1.07); } }
+@keyframes c-shut { to { opacity: 0; transform: scale(.82); } }
+@keyframes c-seen { from, to { visibility: visible; } }
+@keyframes c-gaze { from, 12% { transform: translate(var(--x0), var(--y0)); } 52% { transform: translate(var(--x1), var(--y1)); } 92%, to { transform: translate(var(--x2), var(--y2)); } }
+@keyframes c-wide { from { opacity: 0; transform: scale(.25); } 42% { opacity: 1; transform: scale(1.2); } }
+@keyframes c-blink { 36%, 44% { opacity: 0; transform: scale(.8); } }
+@keyframes c-strike { from { opacity: 0; transform: scale(var(--close)); filter: brightness(1.3); } 1% { opacity: 1; } }
+@keyframes c-pour { from { clip-path: inset(50% 0 50%); } to { clip-path: inset(50% 0 22%); } }
+@keyframes c-aura { from { opacity: 0; transform: scale(.5); } 14% { opacity: 1; transform: scale(1.25); } }
+@keyframes c-halo { from { opacity: 0; transform: scale(.3); } }
+@keyframes c-orbit { to { rotate: 360deg; } }
+@keyframes c-part-left { from { transform: translateX(var(--shift)); } }
+@keyframes c-part-right { from { transform: translateX(calc(var(--shift) * -1)); } }
+@keyframes c-hush { 0%, 88% { opacity: 1; } 95.5%, 99% { opacity: 0; } }
+@keyframes c-spread { from { opacity: 0; transform: translate(-26vw, 14vh) rotate(-50deg); } 30% { opacity: 1; } }
+/* вертикальный экран: слово наверху в две строки, карты на груди */
+@media (orientation: portrait) {
+  .c-two-eyes { --pic: min(76vh, 190vw); --base: -1vh; --card: min(12.5vh, 17.4vw); --size: min(27vw, 12.6vh); --shift: -16%; }
+  .combo.c-two-eyes { --card: min(12.5vh, 17.4vw); }
+  .combo.c-two-eyes .c-box { bottom: var(--base); height: var(--pic); }
+  .combo.c-two-eyes .c-text { inset: 0; width: auto; height: auto; }
+  .combo.c-two-eyes strong { inset: 4.5vh 0 auto; display: flex; flex-direction: column; align-items: center; gap: .07em; font-size: var(--size); }
+  .combo.c-two-eyes strong b { margin: 0; }
+  .room.is-choosing .c-two-eyes { --pic: min(70vh, 175vw); --base: 12vh; --floor: 176px; --size: min(24vw, 10.6vh); }
+  .room.is-choosing .c-two-eyes .c-box::after { content: ''; position: absolute; inset: 70% 0 -1px; background: linear-gradient(transparent, #000 96%); }
+}
 
-/* ── сет, трое: один и тот же человек входит в кадр трижды, каждый со своей картой ── */
-.c-set-boys { --bg: #b5afa4; --fg: var(--black); --card: min(23vh, 12vw); --t0: .28s; --step: .3s; --word: 1.2s; }
-.c-set-boys .c-box { left: -1.5vw; height: min(92vh, calc(57vw / var(--ar))); transform-origin: 62% 60%; animation: c-near var(--ms) 1.2s ease-out backwards; }
-.c-set-boys .is-a { clip-path: polygon(0 0, 32% 0, 32% 100%, 0 100%); animation: c-in-left .2s .28s cubic-bezier(.4, 0, 1, .7) backwards; }
-.c-set-boys .is-b { clip-path: polygon(32% 0, 62% 0, 62% 33%, 71% 36.6%, 74.5% 39.5%, 76% 41%, 78.5% 46%, 81.5% 50%, 85.5% 55%, 87.3% 62%, 87.2% 82%, 85.5% 88%, 80% 92%, 78.6% 100%, 32% 100%); animation: c-in-bottom .2s .58s cubic-bezier(.4, 0, 1, .7) backwards; }
-.c-set-boys .is-c { clip-path: polygon(62% 0, 100% 0, 100% 100%, 78.6% 100%, 80% 92%, 85.5% 88%, 87.2% 82%, 87.3% 62%, 85.5% 55%, 81.5% 50%, 78.5% 46%, 76% 41%, 74.5% 39.5%, 71% 36.6%, 62% 33%); animation: c-in-top .2s .88s cubic-bezier(.4, 0, 1, .7) backwards; }
-.c-thirds { position: absolute; inset: -40px; display: flex; }
-.c-thirds i { flex: 1; background: #e9e6df; transform: skewX(-6deg) scaleX(1.02); transform-origin: 50% 100%; animation: c-column .2s .3s var(--ease) backwards; }
-.c-thirds i:nth-child(2) { background: #d4cfc5; animation-delay: .6s; }
-.c-thirds i:nth-child(3) { background: #f7f5f0; animation-delay: .9s; }
-.c-set-boys .c-text::before { content: ''; position: absolute; z-index: -1; inset: -40px -10vw -40px .8vw; background: #f7f5f0; border-left: 1vh solid var(--black); transform: skewX(-4deg); animation: c-in-right .2s .88s var(--ease) backwards; }
-.c-set-boys .c-shake { animation: jolt .18s .48s, jolt .18s .78s, jolt .2s 1.08s; }
-@keyframes c-column { from { transform: skewX(-6deg) scale(1.02, 0); } }
-@keyframes c-near { to { transform: scale(1.05); } }
+/* ── сет, стекло: три карты одна за другой втыкаются ребром в стекло перед столом, торчат из него на зрителя и дрожат. От каждой расходятся трещины (.c-crack), на третьей стекло
+   разлетается, и стола за ним больше нет. Осколки зависают, как в замедленной съёмке: сначала чистые, потом в них проступают отражения, хотя между ними ещё пусто.
+   В пустоте загораются глаза, появляется она сама. В конце время отпускает: осколки срываются с места и пролетают мимо зрителя, за ними снова стол.
+   Всё считается в пикселях исходной картинки 1344 × 756: --u это один, --bx и --by её левый верхний угол. Верхние и нижние осколки обрезаны краем картинки, поэтому она всегда выходит за экран.
+   Каждый осколок вырезан отдельно и лежит на листе set-glass.webp дважды: чистый и с отражением. --t0 и --step: удары, --burst: стекло разлетелось, --out: время отпустило ── */
+.c-set-glass { --bg: #020305; --fg: #eef4f5; --pic: 104vh; --u: calc(var(--pic) / 756); --fx: 65.5vw; --by: -.9vh; --fy: calc(var(--by) + var(--u) * 280); --bx: calc(var(--fx) - var(--u) * 690); --ix: var(--fx); --iy: calc(var(--by) + var(--u) * 330); --near: 60vh; --web: 1vmax; --hole: 1vh; --card: min(23vh, 12.4vw); --pitch: calc(var(--card) * .99); --glyph: min(22vh, 12.6vw); --cx: 24vw; --line: 32vh; --row: 67vh; --t0: .24s; --step: .4s; --burst: 1.1s; --word: 2.5s; --out: calc(var(--ms) - .62s); }
+.c-set-glass .c-shake { isolation: isolate; will-change: transform; animation: c-rattle 1.4s; }
+.c-set-glass .c-back { animation: c-blackout 1.1s linear backwards, c-unblack .36s calc(var(--out) + .16s) ease-in-out forwards; }
+.c-lume { position: absolute; left: var(--fx); top: calc(var(--fy) + 6vh); width: 150vh; height: 130vh; margin: -65vh -75vh; background: url('./art/combo/set-lume.webp') 0 0 / 100% 100%; opacity: .2; animation: c-rise-in 1.1s 1.7s backwards, c-sink .3s var(--out) forwards; }
+.c-girl { position: absolute; left: calc(var(--bx) + var(--u) * 490); top: calc(var(--by) + var(--u) * 96); width: calc(var(--u) * 510); height: calc(var(--u) * 660); transform-origin: 39% 28%; animation: c-nearer calc(var(--ms) - 1.6s) 1.6s cubic-bezier(.1, .5, .4, 1) backwards; }
+.c-girl img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; animation: c-rise-in .8s 2s cubic-bezier(.4, 0, .3, 1) backwards, c-sink .26s var(--out) forwards; }
+.c-girl .c-iris { left: 18.63%; top: 19.55%; width: 42.35%; height: 16.97%; opacity: .42; animation: c-irises 1.5s 1.64s backwards, c-sink .16s var(--out) forwards; }
+.c-panes { position: absolute; inset: 0; perspective: 130vh; perspective-origin: var(--ix) var(--iy); }
+.c-pane { position: absolute; left: calc(var(--bx) + var(--u) * var(--x)); top: calc(var(--by) + var(--u) * var(--y)); --v: calc(var(--u) * var(--k)); width: calc(var(--v) * var(--w)); height: calc(var(--v) * var(--h)); will-change: transform, opacity; animation: c-burst 1.7s var(--burst) cubic-bezier(.05, .82, .1, 1) backwards, c-adrift calc(var(--out) - var(--burst)) var(--burst) linear backwards, c-release .6s var(--out) cubic-bezier(.5, 0, .85, .6) forwards; }
+.c-pane i { position: absolute; inset: 0; background: url('./art/combo/set-glass.webp') calc(var(--v) * var(--ax) * -1) calc(var(--v) * var(--ay) * -1) / calc(var(--v) * 1100) auto no-repeat; }
+.c-pane.is-seen i { opacity: 0; animation: c-clear .8s var(--see) ease-in-out backwards, c-glimmer .8s var(--gleam) ease-in-out; }
+.c-pane.is-seen i.is-seen { opacity: 1; background-position: calc(var(--v) * var(--rx) * -1) calc(var(--v) * var(--ry) * -1); animation: c-rise-in .8s var(--see) ease-in-out backwards; }
+/* размытые осколки пролетают мимо зрителя */
+.c-near i { position: absolute; left: var(--ix); top: var(--iy); width: var(--near); height: var(--near); margin: calc(var(--near) / -2); opacity: 0; background: url('./art/combo/set-near.webp') calc(var(--kind) * 50%) 0 / 300% 100%; animation: c-past .5s calc(var(--burst) + var(--late)) cubic-bezier(.3, .4, .75, .8); }
+.c-crack { position: absolute; left: calc(var(--ix) + var(--px) * var(--hole)); top: calc(var(--iy) + var(--py) * var(--hole)); width: calc(var(--span) * var(--web)); height: calc(var(--span) * var(--web)); margin: calc(var(--span) * var(--web) / -2); rotate: var(--turn); opacity: 0; animation: c-crack calc(var(--burst) - var(--at) + .01s) var(--at), c-shatter .15s var(--burst) ease-out; }
+.c-set-glass .c-text { z-index: 1; inset: 0; width: auto; display: block; }
+/* слово рассечено трещиной (b): верхняя половина съехала вдоль неё, нижняя за стеклом и темнее. --slip: на сколько, в долях высоты букв */
+.c-set-glass strong { --long: calc(var(--glyph) * 2.7911); --slip: .05; position: absolute; left: var(--cx); top: var(--line); width: var(--long); height: var(--glyph); margin: calc(var(--glyph) * -.5) calc(var(--long) * -.5); font-size: 0; transform: none; animation: none; }
+.c-set-glass strong::before, .c-set-glass strong::after { content: ''; position: absolute; inset: 0; background: url('./art/combo/set-word.webp') 0 0 / 100% 100%; clip-path: polygon(-5% -5%, 105% -5%, 105% 44.5%, -5% 77.5%); transform: translate(calc(var(--glyph) * var(--slip)), calc(var(--glyph) * var(--slip) * -.1075)); animation: c-slide .8s var(--word) cubic-bezier(.08, .75, .15, 1) backwards, c-slide-off .26s var(--out) ease-in forwards; }
+.c-set-glass strong::after { --slip: -.03; clip-path: polygon(-5% 77.5%, 105% 44.5%, 105% 105%, -5% 105%); opacity: .6; }
+.c-set-glass strong b { position: absolute; left: -9%; right: -9%; top: 61%; height: max(1px, calc(var(--glyph) * .008)); rotate: -6.13deg; background: url('./art/combo/set-lume.webp') 50% 50% / 100% 300%; animation: c-crackline .5s calc(var(--word) - .06s) cubic-bezier(.3, .6, .2, 1) backwards, c-sink .2s var(--out) forwards; }
+.c-set-glass .c-cards { position: absolute; left: var(--cx); top: var(--row); display: block; perspective: 130vh; perspective-origin: calc(var(--ix) - var(--cx)) calc(var(--iy) - var(--row)); }
+/* карта втыкается углом: --px и --py — где, --lean — наклон. --gx и --gy ведут туда с её места под словом */
+.c-set-glass .c-cards > div { --px: -15; --py: -17; --lean: -13deg; --gx: calc(var(--ix) - var(--cx) - var(--mid) * var(--pitch) + var(--px) * var(--hole)); --gy: calc(var(--iy) - var(--row) + var(--py) * var(--hole)); position: absolute; left: calc(var(--mid) * var(--pitch)); width: calc(var(--card) * .7); height: var(--card); margin: calc(var(--card) * -.5) calc(var(--card) * -.35); animation: c-throw-a 2.6s backwards, c-sway calc(var(--out) - var(--burst)) var(--burst) linear, c-edge-on .28s calc(var(--out) + var(--i) * .035s) ease-in forwards; }
+.c-set-glass .c-cards > div:nth-child(2) { --px: 4; --py: 0; --lean: -3deg; animation-name: c-throw-b, c-sway, c-edge-on; }
+.c-set-glass .c-cards > div:nth-child(3) { --px: -14; --py: 17; --lean: 9deg; animation-name: c-throw-c, c-sway, c-edge-on; }
+/* та часть карты, что уже за стеклом, и светлая кромка прореза. Угол и место линии посчитаны из поворота карты */
+.c-set-glass .c-cards > div::before { --at: calc(var(--t0) + var(--i) * var(--step)); content: ''; position: absolute; z-index: 1; inset: 0; border-radius: calc(var(--card) * .07); opacity: 0; background: linear-gradient(217.3deg, transparent 60%, rgb(0 0 0 / .34) 67.6%, #fff 67.9% 68.7%, rgb(7 16 22 / .72) 69.1%, rgb(7 16 22 / .6)); animation: c-pierced calc(var(--burst) - var(--at) + .03s) var(--at); }
+.c-set-glass .c-cards > div::after { content: ''; position: absolute; inset: calc(var(--card) * -.075); background: url('./art/combo/set-slab.webp') 0 0 / 100% 100%; animation: c-rise-in .7s calc(var(--burst) + .35s + var(--i) * .1s) backwards; }
+.c-set-glass .c-cards .card { box-shadow: 0 1vh 3vh rgb(0 0 0 / .6); }
+.c-set-glass .c-who { position: absolute; left: var(--cx); top: calc(var(--row) + var(--card) * .575 + 2.8vh); translate: -50% 0; max-width: 40vw; font-size: clamp(14px, min(1.5vw, 2.9vh), 28px); animation: c-rise-in .4s calc(var(--word) + .4s) backwards, c-sink .24s var(--out) forwards; }
+.c-set-glass .c-who > div { box-shadow: 0 0 0 2px rgb(214 232 234 / .8); }
 
-/* ── сет, три девушки: три снимка из фотобудки, потом вся компания выпрыгивает из кадра ── */
-.c-set-girls { --bg: #ffd633; --fg: #182047; --card: min(23vh, 12vw); --t0: .2s; --step: .3s; --word: 1.3s; }
-.c-set-girls .c-text { inset: 0 auto 0 3vw; }
-.c-set-girls .c-box { left: auto; right: -1.5vw; height: min(97vh, 46vw); }
-.c-set-girls .c-box > .c-art { transform-origin: 50% 100%; animation: c-jump .5s 1.12s backwards, c-groove .9s 1.7s ease-in-out infinite alternate; }
-.c-shots i { position: absolute; left: -37%; top: 2%; width: 68%; aspect-ratio: .729; padding: 1.4vh 1.4vh 5vh; background: var(--white); box-shadow: 0 1vh 3vh rgb(60 40 0 / .35); rotate: -9deg; animation: c-shot .22s .2s var(--ease) backwards; }
-.c-shots i:nth-child(2) { left: -34%; top: 42%; rotate: 6deg; animation-delay: .5s; }
-.c-shots i:nth-child(3) { left: 31%; top: 3%; rotate: 8deg; animation-delay: .8s; }
-.c-shots b { display: block; width: 100%; height: 100%; background: #7fd0ea 14% 0 / 330%; animation: c-expose .3s .22s ease-out backwards; }
-.c-shots i:nth-child(2) b { background-color: #ff8f6b; background-position: 31% 14%; animation-delay: .52s; }
-.c-shots i:nth-child(3) b { background-color: #b9a4f0; background-position: 92% 5%; animation-delay: .82s; }
-@keyframes c-shot { from { opacity: 0; transform: scale(1.7); } }
-@keyframes c-expose { from { filter: brightness(5); } }
-@keyframes c-jump { from { transform: translateY(105%); animation-timing-function: cubic-bezier(.2, .6, .4, 1); } 45% { transform: scaleY(1.07); animation-timing-function: ease-in-out; } 74% { transform: scaleY(.97); animation-timing-function: ease-in-out; } }
-@keyframes c-groove { to { transform: rotate(2.4deg); } }
+.room.is-choosing .c-set-glass { --line: 29vh; --row: 60vh; --glyph: min(19vh, 11.6vw); --card: min(20vh, 11.4vw); }
+/* на вертикальном экране она сверху, слово и карты под ней. Низ картинки уходит в темноту */
+@media (orientation: portrait) {
+  .combo.c-set-glass { --fx: 50vw; --pic: min(166vw, 84vh); --near: 34vh; --web: 1.3vmax; --hole: .8vh; --cx: 50vw; --glyph: min(11vh, 24vw); --line: 62vh; --card: min(14.5vh, 29vw); --row: 79vh; }
+  .combo.c-set-glass .c-text { inset: 0; width: auto; height: auto; }
+  .combo.c-set-glass .c-text::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: calc(var(--pic) * .6); height: calc(var(--pic) * .37 + 1px); background: url('./art/combo/set-fade.webp') 0 0 / 100% calc(var(--pic) * .37) no-repeat; animation: c-rise-in .5s var(--burst) backwards, c-sink .2s var(--out) forwards; }
+  .combo.c-set-glass .c-text::after { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: calc(var(--pic) * .97); bottom: -4vh; background: var(--bg); animation: c-rise-in .5s var(--burst) backwards, c-sink .2s var(--out) forwards; }
+  .combo.c-set-glass strong { font-size: 0; }
+  .combo.c-set-glass .c-who { top: calc(var(--row) + var(--card) * .575 + 1.5vh); max-width: 86vw; font-size: clamp(13px, 1.9vh, 26px); }
+  .room.is-choosing .combo.c-set-glass { --glyph: min(9.5vh, 22vw); --line: 52.5vh; --card: min(12vh, 26vw); --row: 66vh; }
+}
 
-/* ── сет, новогодние: картинка обрезана со всех сторон, поэтому это окно. Камера едет от нижней девушки к верхней,
-   загорается гирлянда, карты спускаются на нитках, как игрушки ── */
-.c-set-xmas { --bg: #98122c; --card: min(25vh, 12vw); --t0: .35s; --step: .3s; --word: 1.35s; }
-.c-pane { position: absolute; right: 0; top: 0; bottom: 0; width: 40vw; overflow: hidden; background: linear-gradient(#141c48, #2f3f86); box-shadow: 0 0 0 1.2vh #fff4dc; animation: c-in-right .4s .06s var(--ease) backwards; }
-.c-pane .c-art { inset: auto; left: -3%; top: -7vh; width: 106%; height: auto; animation: c-tilt 2.1s .25s cubic-bezier(.5, 0, .3, 1) backwards; }
-.c-garland i { position: absolute; right: 40vw; top: calc(var(--i) * 9vh - 1vh); width: 2.9vh; height: 2.9vh; margin-right: -.9vh; border-radius: 50%; background: #ffd34d; box-shadow: 0 0 0 .4vh #5b0a1a, 0 0 2.6vh .5vh #ffd34d; animation: c-bulb .18s calc(.4s + var(--i) * .07s) backwards, c-twinkle 1.1s calc(1.4s + var(--i) * -.37s) ease-in-out infinite alternate; }
-.c-garland i:nth-child(3n + 1) { background: #4fd18b; box-shadow: 0 0 0 .4vh #5b0a1a, 0 0 2.6vh .5vh #4fd18b; }
-.c-garland i:nth-child(3n + 2) { background: #58b7ff; box-shadow: 0 0 0 .4vh #5b0a1a, 0 0 2.6vh .5vh #58b7ff; }
-.c-snow { position: absolute; inset: 0; }
-.c-snow i { position: absolute; top: -3vh; width: calc(1.3vmin * var(--s)); height: calc(1.3vmin * var(--s)); border-radius: 50%; background: var(--white); animation: c-flake var(--drop) var(--late) linear infinite; }
-.c-set-xmas .c-text { inset: 0 auto 0 6vw; width: 48vw; }
-.c-set-xmas .c-cards { order: -1; gap: calc(var(--card) * .28); }
-.c-set-xmas .c-cards > div { position: relative; transform-origin: 50% -60vh; animation: c-hang 1.5s calc(var(--t0) + var(--i) * var(--step)) backwards; }
-.c-set-xmas .c-cards > div:nth-child(2) { top: 5vh; }
-.c-set-xmas .c-cards > div::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 3px; height: 90vh; margin-left: -1.5px; background: #ffd98a; }
-.c-set-xmas strong { margin-top: 4vh; }
-@keyframes c-tilt { from { transform: translateY(calc(-100% + 109vh)); } }
-@keyframes c-bulb { from { scale: 0; } }
-@keyframes c-twinkle { from { filter: brightness(1.15); } to { filter: brightness(.62); } }
-@keyframes c-flake { from { transform: translate(0, 0); } 50% { transform: translate(2vw, 52vh); } to { transform: translate(0, 106vh); } }
-@keyframes c-hang { from { transform: translateY(-75vh) rotate(-7deg); animation-timing-function: cubic-bezier(.3, .6, .4, 1); } 30% { transform: rotate(5deg); animation-timing-function: ease-in-out; } 54% { transform: rotate(-3deg); animation-timing-function: ease-in-out; } 78% { transform: rotate(1.4deg); animation-timing-function: ease-in-out; } }
+@keyframes c-rattle { 0%, 17.1% { transform: none; } 18.6% { transform: translate(-0.4vh, 0.5vh) scale(1.005); } 22.9% { transform: translate(0.16vh, -0.17vh); } 28.6%, 45.7% { transform: none; } 47.1% { transform: translate(0.6vh, -0.5vh) scale(1.008); } 51.4% { transform: translate(-0.24vh, 0.17vh); } 57.1%, 74.3% { transform: none; } 75.7% { transform: translate(-0.6vh, 1.2vh) scale(1.018); } 80.0% { transform: translate(0.24vh, -0.42vh); } 85.7% { transform: none; } }
+@keyframes c-blackout { from, 21.4% { opacity: 0; } 24.5%, 57.7% { opacity: .3; } 60.9%, 95.5% { opacity: .6; } }
+@keyframes c-unblack { to { opacity: 0; } }
+@keyframes c-rise-in { from { opacity: .002; } }
+@keyframes c-sink { to { opacity: 0; } }
+@keyframes c-nearer { from { transform: scale(1.06); } }
+@keyframes c-irises { from { opacity: .002; } 22% { opacity: 1; } 60% { opacity: 1; } }
+@keyframes c-burst { from { opacity: .002; transform: translateZ(calc(var(--pic) * -.85)) rotate3d(var(--nx), var(--ny), var(--nz), var(--spin)); } 4% { opacity: 1; } }
+@keyframes c-adrift { from { translate: calc(var(--dx) * -1vh) calc(var(--dy) * -1vh); rotate: var(--nx) var(--ny) var(--nz) var(--tilt); } }
+@keyframes c-clear { from { opacity: 1; } }
+@keyframes c-glimmer { 45% { opacity: .85; } }
+@keyframes c-past { from { opacity: 0; transform: scale(.3) rotate(0deg); } 20% { opacity: .7; } to { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(3.6) rotate(var(--spin)); } }
+@keyframes c-crack { from { opacity: .9; transform: scale(.72); } 12% { opacity: 1; transform: none; } to { opacity: 1; } }
+@keyframes c-shatter { from { opacity: 1; } to { opacity: 0; transform: scale(1.22); } }
+@keyframes c-sway { from { rotate: y 0deg; animation-timing-function: ease-in-out; } 16% { rotate: y 17deg; animation-timing-function: cubic-bezier(.3, .3, .5, 1); } }
+@keyframes c-release { 62% { opacity: 1; } to { opacity: 0; transform: translate3d(calc(var(--ox) * 1vh), calc(var(--oy) * 1vh), 52vh) rotate3d(var(--nx), var(--ny), var(--nz), calc(var(--spin) * -.55)); } }
+@keyframes c-slide { from { opacity: 0; transform: translate(calc(var(--glyph) * var(--slip) * -16), calc(var(--glyph) * var(--slip) * 1.72)); } }
+@keyframes c-slide-off { to { opacity: 0; transform: translate(calc(var(--glyph) * var(--slip) * 9), calc(var(--glyph) * var(--slip) * -.9675)); } }
+@keyframes c-crackline { from { opacity: 0; clip-path: inset(-2vh 100% -2vh 0); } 20% { opacity: 1; } to { clip-path: inset(-2vh 0); } }
+@keyframes c-pierced { from, to { opacity: 1; } }
+@keyframes c-edge-on { 75% { opacity: 1; } to { opacity: 0; transform: rotateY(88deg); } }
+@keyframes c-throw-a { from, 1.5% { opacity: 0; transform: translate3d(calc(var(--gx) + 62vh), calc(var(--gy) + 34vh), 26vh) rotateZ(calc(var(--lean) + 16deg)) rotateY(-60deg) rotateX(70deg) rotateZ(-450deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: cubic-bezier(.4, .2, .9, .8); } 3.7% { opacity: 1; } 9.2% { opacity: 1; transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(50deg) rotateZ(90deg) translateY(calc(var(--card) * -0.25)) scale(1.04); animation-timing-function: ease-out; } 10.6% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(69deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 12.5% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(51deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 14.6% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(63deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 16.9% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(55.5deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 19.6% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(58deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 24.6% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(58deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 25.8% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(63deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 27.7% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(54.5deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 30.4% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(58deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 40.0% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(58deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 41.2% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(63deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 42.3% { opacity: 1; transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(58deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: cubic-bezier(.06, .8, .12, 1); } }
+@keyframes c-throw-b { from, 16.9% { opacity: 0; transform: translate3d(calc(var(--gx) + 62vh), calc(var(--gy) + 34vh), 26vh) rotateZ(calc(var(--lean) + 16deg)) rotateY(-60deg) rotateX(70deg) rotateZ(-450deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: cubic-bezier(.4, .2, .9, .8); } 19.1% { opacity: 1; } 24.6% { opacity: 1; transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(50deg) rotateZ(90deg) translateY(calc(var(--card) * -0.25)) scale(1.04); animation-timing-function: ease-out; } 26.0% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(69deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 27.9% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(51deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 30.0% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(63deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 32.3% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(55.5deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 35.0% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(58deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 40.0% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(58deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 41.2% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(63deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 42.3% { opacity: 1; transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(58deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: cubic-bezier(.06, .8, .12, 1); } }
+@keyframes c-throw-c { from, 32.3% { opacity: 0; transform: translate3d(calc(var(--gx) + 62vh), calc(var(--gy) + 34vh), 26vh) rotateZ(calc(var(--lean) + 16deg)) rotateY(-60deg) rotateX(70deg) rotateZ(-450deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: cubic-bezier(.4, .2, .9, .8); } 34.5% { opacity: 1; } 40.0% { opacity: 1; transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(50deg) rotateZ(90deg) translateY(calc(var(--card) * -0.25)) scale(1.04); animation-timing-function: ease-out; } 41.3% { transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(69deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: ease-in-out; } 42.3% { opacity: 1; transform: translate3d(calc(var(--gx) + 0vh), calc(var(--gy) + 0vh), 0vh) rotateZ(var(--lean)) rotateY(-48deg) rotateX(58deg) rotateZ(90deg) translateY(calc(var(--card) * -0.29)) scale(1.04); animation-timing-function: cubic-bezier(.06, .8, .12, 1); } }
 
-/* ── стрит: ночной фестиваль. Пять залпов подряд поднимаются лесенкой, из каждого вылетает карта, и с каждым девушку видно всё лучше.
-   Последний залп золотой, на него падает надпись. Салют стоит позади девушки и карт (z-index ниже нуля внутри .c-shake).
-   Рукав обрезан слева, подол снизу: эти края всегда за экраном ── */
-.c-straight { --bg: linear-gradient(#050a24, #10265a 62%, #2c4f8f); --fg: #fff4d9; --card: min(24vh, 12.4vw); --t0: .42s; --step: .22s; --word: 1.54s; --rise: 4vh; --launch: 62vh; --pic: min(108vh, calc(43vw / .699)); }
-.c-straight .c-shake { --jolt: 1.2; isolation: isolate; animation: jolt .26s 1.6s; }
-.c-straight .c-back, .c-stars { z-index: -2; }
-.c-straight .c-box { left: -1.5vw; bottom: calc(var(--pic) * -.1); height: var(--pic); transform-origin: 20% 100%; animation: c-peek .6s .04s backwards, c-sway 1.5s 1.6s ease-in-out infinite alternate; }
-.c-straight .c-art { animation: c-lit-up 1.1s .34s backwards, c-giggle .8s 1.62s ease-in-out; }
-.c-lit { position: absolute; inset: 0; mask-size: 100% 100%; background: linear-gradient(262deg, currentColor, transparent 58%); color: #ffc94d; opacity: .34; mix-blend-mode: screen; animation: c-tints 1.1s .34s backwards, c-giggle .8s 1.62s ease-in-out; }
-.c-stars, .c-glitter { position: absolute; inset: 0; }
-.c-stars i { position: absolute; width: calc(.42vmin * var(--s)); height: calc(.42vmin * var(--s)); border-radius: 50%; background: #cfe0ff; }
+/* ── стрит: король за золотыми вратами. Первую секунду стол ещё виден, и поверх него всё сильнее проступают очень лёгкие круги (.c-portal и .c-ghost) и его силуэт с золотой кромкой. Потом экран темнеет (--dark), в черноте остаются только они, загораются глаза. Пять ударов: открываются врата, из них к зрителю
+   бьёт золотая цепь, и с ней вылетает карта. Шестая цепь выходит из врат за его ладонью, идёт под пальцами (.is-tether, кисть поверх неё в .c-grip) и дальше сквозь все пять карт (.c-leash),
+   стык двух частей закрыт первой картой. Стрит это и есть цепь. Карты потёрты о золото, у каждой свои следы. На ударе встают литые буквы, по одной под каждой картой,
+   кольцо за головой разгорается целиком, цепи вздрагивают.
+   Картинка шириной --w лежит на экране целиком, --u это сотая доля её ширины. --row: где середина карт, --pitch: шаг карт и букв.
+   Удары: --t0 + --i * --step, цепь через карты в --bind, слово в --word. Доли в c-gild, c-omen, c-heat и c-glare посчитаны от --word (4,4 с), вместе с этими временами сдвигать и их ── */
+.c-glitter { position: absolute; inset: 0; }
 .c-glitter i { position: absolute; width: calc(.8vmin * var(--s)); height: calc(.8vmin * var(--s)); border-radius: 50%; background: #ffd873; box-shadow: 0 0 1.4vmin .2vmin rgb(255 190 70 / .7); opacity: 0; animation: c-glitter var(--drop) calc(var(--word) + .15s + var(--late)) linear infinite; }
-.c-straight .c-text { z-index: auto; width: 55vw; right: 1.5vw; gap: 3vh; }
-.c-straight .c-who > span { text-shadow: 0 0 .3em #0b1a45, 0 0 .5em #0b1a45, 0 0 .8em #0b1a45; }
-.c-straight strong { font-size: min(14.6vw, 28vh); }
-.c-straight .c-cards { margin-block: calc(var(--rise) * 2); }
-.c-straight .c-cards > div { --tint: #ff6a55; --boom: calc(var(--t0) + var(--i) * var(--step)); position: relative; top: calc(var(--mid) * var(--rise) * -1); animation: none; }
-.c-straight .c-cards > div:nth-child(2) { --tint: #ffd257; }
-.c-straight .c-cards > div:nth-child(3) { --tint: #9be870; }
-.c-straight .c-cards > div:nth-child(4) { --tint: #66d6ff; }
-.c-straight .c-cards > div:nth-child(5) { --tint: #c9a2ff; }
-.c-straight .c-cards .card { animation: c-ignite .34s var(--boom) backwards; }
-.c-straight .c-cards > div::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: calc(var(--card) * 3); aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(closest-side, var(--tint), transparent); opacity: .2; animation: c-glow 1.1s var(--boom) ease-out backwards; }
-.c-trail { position: absolute; z-index: -1; left: 50%; top: 50%; width: 1vh; height: 44vh; margin-left: -.5vh; border-radius: 1vh; background: linear-gradient(var(--fg), var(--tint) 14%, transparent); opacity: 0; animation: c-launch .4s calc(var(--boom) - .38s) cubic-bezier(.3, .5, .6, 1) backwards; }
-.c-burst { position: absolute; z-index: -1; left: 50%; top: 50%; width: calc(var(--card) * 3.1); aspect-ratio: 1; translate: -50% -50%; overflow: visible; fill: none; stroke: var(--tint); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 150 2000; stroke-dashoffset: -210; }
-.c-burst path { animation: c-burst 1.15s var(--boom) cubic-bezier(.12, .7, .4, 1) both; }
-.c-burst path + path { stroke: var(--fg); stroke-width: 9; }
-.c-burst.is-far { --boom: var(--late); width: calc(26vmin * var(--s)); }
-.c-burst.is-far path { animation-duration: 1.5s; animation-iteration-count: infinite; }
-.c-burst.is-willow { --tint: #ffc24a; --boom: var(--word); left: 71vw; top: 44vh; width: 128vh; stroke-width: 5; }
-.c-burst.is-willow path { animation: c-willow 1.75s var(--boom) cubic-bezier(.1, .7, .3, 1) both; }
-.c-burst.is-willow path + path { stroke-width: 4; }
-@keyframes c-peek { from { transform: translateX(-112%) rotate(-16deg); animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 62% { transform: translateX(1.2%) rotate(2deg); animation-timing-function: ease-in-out; } }
-@keyframes c-sway { to { transform: rotate(1.2deg); } }
-@keyframes c-giggle { 14%, 42%, 70% { translate: 0 .9%; } 28%, 56%, 84% { translate: 0 -.3%; } }
-@keyframes c-lit-up { 0%, 7% { filter: brightness(.3) saturate(.7); } 11%, 27% { filter: brightness(.46) saturate(.8); } 31%, 47% { filter: brightness(.6) saturate(.9); } 51%, 67% { filter: brightness(.74); } 71%, 87% { filter: brightness(.87); } }
-@keyframes c-tints { 0%, 7% { color: #ff6a55; opacity: 0; } 14%, 25% { color: #ff6a55; opacity: .34; } 34%, 45% { color: #ffd257; } 54%, 65% { color: #9be870; } 74%, 85% { color: #66d6ff; } 94% { color: #c9a2ff; } }
-@keyframes c-ignite { from { transform: scale(0) rotate(-50deg); filter: brightness(3); } 55% { transform: scale(1.16) rotate(5deg); } }
-@keyframes c-glow { from { opacity: 0; } 12% { opacity: .55; } }
-@keyframes c-launch { from { opacity: 1; transform: translateY(var(--launch)); } 82% { opacity: 1; } to { opacity: 0; transform: scaleY(.15); } }
-@keyframes c-burst { from { opacity: 0; stroke-dasharray: 0 2000; stroke-dashoffset: 0; } 1% { opacity: 1; } 24% { stroke-dasharray: 210 2000; stroke-dashoffset: -150; } 62% { opacity: 1; } to { opacity: 0; stroke-dasharray: 4 2000; stroke-dashoffset: -440; } }
-@keyframes c-willow { from { opacity: 0; stroke-dasharray: 0 2000; stroke-dashoffset: 0; } 1% { opacity: 1; } 30% { stroke-dasharray: 340 2000; stroke-dashoffset: -60; } 70% { opacity: .9; } to { opacity: 0; stroke-dasharray: 60 2000; stroke-dashoffset: -430; } }
 @keyframes c-glitter { from { opacity: 0; transform: none; } 15% { opacity: 1; } 60% { opacity: .8; } to { opacity: 0; transform: translateY(34vh); } }
+.c-straight { --bg: #000; --fg: #fff4d6; --gold: #e3b657; --w: max(104vw, 185vh); --u: calc(var(--w) / 100); --bx: calc(50vw - var(--w) / 2); --by: -2vh; --card: min(19vh, 10.7vw); --pitch: calc(var(--card) * .96); --cx: calc(var(--bx) + var(--u) * 57); --floor: 2.4vh; --glyph: calc(var(--pitch) * 1.0526); --row: calc(100vh - var(--floor) - var(--glyph) - var(--card) * .58); --dark: 1s; --t0: 2.35s; --step: .3s; --bind: 3.8s; --word: 4.4s; }
+.c-straight .c-back { animation: cut-dim .5s var(--dark) ease-in-out backwards; }
+.c-straight .c-shake { --jolt: .55; isolation: isolate; animation: jolt .14s 2.35s, jolt .14s 2.65s, jolt .14s 2.95s, jolt .14s 3.25s, jolt .14s 3.55s, c-slam-shake .55s calc(var(--word) + .13s); }
+.c-straight .c-box { left: var(--bx); top: var(--by); bottom: auto; width: var(--w); height: auto; transform-origin: 53.4% 20%; animation: c-dolly calc(var(--word) + .13s) cubic-bezier(.2, .6, .4, 1), c-settle calc(var(--ms) - var(--word) - .13s) calc(var(--word) + .13s); }
+/* всё, что движется, заранее лежит отдельными слоями, а скрытое стоит с прозрачностью .002: иначе браузер рисует его впервые посреди сцены и замирает. */
+.c-straight :is(.c-box, .c-box > img, .c-gate, .c-gate > *, .c-chain, .c-leash, .c-cards > div, strong b, .c-lustre > i) { will-change: transform, opacity; }
+.c-plate { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .9; animation: c-gild var(--word) backwards; }
+.c-portal { position: absolute; left: 53.42%; top: 14.68%; width: 45.4%; translate: -50% -50%; animation: c-omen var(--word) backwards, c-unwind 4.5s cubic-bezier(.2, .6, .3, 1) backwards, c-orbit 80s 4.5s linear infinite; }
+/* круги будущих врат: видны ещё поверх стола, потом их закрывают сами врата */
+.c-ghost { position: absolute; aspect-ratio: 1; translate: -50% -50%; opacity: .2; background: url('./art/combo/gate-rings.webp') calc(var(--kind) * 100%) 0 / 200% 100%; will-change: transform, opacity; animation: c-ghost 2s backwards, c-orbit 26s linear infinite; }
+/* врата: рисунок крутится внутри, сами они раскрываются из точки, по краю уходит кольцо */
+.c-gate { --at: calc(var(--t0) + var(--i) * var(--step) - .38s); position: absolute; aspect-ratio: 1; translate: -50% -50%; animation: c-unseal .46s var(--at) cubic-bezier(.1, .8, .3, 1) backwards; }
+.c-gate > i { position: absolute; inset: 0; background: url('./art/combo/gate-rings.webp') calc(var(--kind) * 100%) 0 / 200% 100%; animation: c-orbit 26s linear infinite; }
+.c-hoop, .c-kiln { position: absolute; left: 0; top: 0; width: 100%; }
+.c-hoop { opacity: 0; animation: c-hoop .7s calc(var(--at) + .12s) cubic-bezier(.1, .7, .3, 1) backwards; }
+.c-kiln { opacity: .7; animation: c-kiln .7s var(--at) ease-out backwards; }
+/* цепь: полоса едет внутри повёрнутой плоскости, начало спрятано в сиянии врат. Остриё в конце уходит за край плоскости, а сам край растворяется: на очень широких экранах он виден */
+.c-chain { --at: calc(var(--t0) + var(--i) * var(--step) - .3s); position: absolute; width: var(--long); height: var(--thick); margin-top: calc(var(--thick) / -2); overflow: hidden; transform-origin: 0 50%; transform: rotate(var(--turn)) scale(var(--k)) perspective(var(--far)) rotateY(var(--lean)); mask-image: linear-gradient(90deg, transparent 1%, #000 7% 84%, transparent); animation: c-mute calc(var(--at) + .004s), c-pluck .36s calc(var(--at) + .43s), c-pluck .3s calc(var(--bind) + .5s), c-pluck .5s calc(var(--word) + .13s); }
+.c-chain > i, .c-leash > i { position: absolute; inset: 0 calc(var(--thick) * -4.1) 0 0; will-change: transform; animation: c-shoot .56s var(--at) backwards; }
+.c-chain > i::before, .c-leash > i::before { content: ''; position: absolute; inset: 0 calc(var(--thick) * 3.89) 0 0; background: url('./art/combo/chain.webp') right calc(var(--thick) * -1.0765) top 0 / auto 100% repeat-x; }
+.c-chain > i::after, .c-leash > i::after { content: ''; position: absolute; inset: 0 0 0 auto; width: calc(var(--thick) * 4.016); background: url('./art/combo/chain-tip.webp') 0 0 / 100% 100%; }
+.c-chain::after, .c-leash::after { content: ''; position: absolute; inset: 0; background: url('./art/combo/gold-glow.webp') 0 0 / 100% 100%; opacity: 0; animation: c-flit .56s var(--at) linear backwards; }
+/* начало цепи через карты: из врат за ладонью до первой карты. Угол и длина от экрана к экрану разные, ближний конец в 1,9 раза толще; остальные числа как у shots() в combo.tsx */
+.c-chain.is-tether { --dx: calc(var(--cx) - var(--pitch) * 2 - var(--bx) - var(--u) * 20.68); --dy: calc(var(--row) - var(--by) - var(--u) * 34.82); --span: hypot(var(--dx), var(--dy)); --turn: atan2(var(--dy), var(--dx)); --lean: -50.83deg; --k: .8421; --far: calc(var(--span) * 1.6196); --long: calc(var(--span) * 1.0213); --thick: calc(var(--card) * .1875); --at: var(--bind); left: 20.68%; top: 61.9%; mask-image: linear-gradient(90deg, transparent 2%, #000 9%); animation: c-mute calc(var(--at) + .004s), c-pluck .5s calc(var(--word) + .13s); }
+.is-tether > i { animation-duration: .24s; }
+.c-grip { position: absolute; left: 19.333%; top: 52.889%; width: 10%; height: 14.222%; animation: c-mute var(--bind); }
+.c-grip i { position: absolute; inset: 0; background: url('./art/combo/gil-hand.webp') 100% 0 / 200% 100%; }
+.c-grip i + i { background-position: 0 0; animation: c-heat var(--word) backwards; }
+/* фигура: снизу чёрный силуэт с кромкой, поверх он же освещённый */
+.c-straight .c-art { left: 19.333%; width: 57%; }
+.c-straight .is-dark { animation: c-loomed var(--t0) backwards; }
+.c-straight .is-full { animation: c-heat var(--word) backwards; }
+.c-sigil { position: absolute; left: 36.667%; top: 6.667%; width: 34.167%; height: 57.04%; clip-path: inset(30% 0 0 0); animation: c-inked .5s var(--bind) backwards; }
+.c-sigil.is-gaze { clip-path: inset(0 0 68% 0); animation: c-glare var(--word) backwards; }
+.c-sill { position: absolute; inset: calc(var(--row) - var(--card) * .1) -4vw -6vh; background: linear-gradient(transparent, rgb(0 0 0 / .7) calc(var(--card) * .62), rgb(0 0 0 / .88) calc(var(--card) * 1.1), #000 86%); animation: cut-dim .5s var(--dark) backwards; }
+.c-dust { position: absolute; inset: 0; animation: cut-dim 1.2s calc(var(--dark) + .3s) backwards; }
+.c-dust i { position: absolute; width: calc(.5vmin * var(--s)); height: calc(.5vmin * var(--s)); border-radius: 50%; background: #ffdf94; box-shadow: 0 0 1vmin .1vmin rgb(255 180 60 / .7); opacity: 0; animation: c-waver var(--drop) var(--late) linear infinite; }
+.c-boon { position: absolute; left: 53.42%; top: 14.68%; width: 25%; margin: -12.5% 0 0 -12.5%; transform: scale(6); opacity: 0; animation: c-boon .7s calc(var(--word) + .1s) ease-out backwards; }
+/* блики на звеньях: вспыхивают после удара */
+.c-spangles i { position: absolute; width: calc(var(--u) * 5.4 * var(--s)); aspect-ratio: 1; translate: -50% -50%; background: url('./art/combo/gold-star.webp') 0 0 / 100% 100%; opacity: 0; animation: c-spangle .7s calc(var(--word) + var(--late)) ease-in-out backwards; }
+/* цепь сквозь карты: начинается за первой картой */
+.c-leash { --thick: calc(var(--card) * .3); --at: calc(var(--bind) + .15s); position: absolute; left: calc(var(--cx) - var(--pitch) * 2); right: -40vw; top: var(--row); height: var(--thick); translate: 0 -50%; overflow: hidden; transform-origin: 0 50%; animation: c-mute calc(var(--at) + .004s), c-pluck .36s calc(var(--at) + .43s), c-pluck .5s calc(var(--word) + .13s); }
+.c-straight .c-text { z-index: auto; inset: 0; width: auto; display: block; }
+.c-straight .c-cards { position: absolute; left: var(--cx); top: var(--row); width: 0; height: 0; display: block; }
+.c-straight .c-cards > div { --px: 20.68; --py: 34.8; --hit: calc(var(--t0) + var(--i) * var(--step)); --snag: calc(var(--bind) + .16s + var(--i) * .045s); --fx: calc(var(--bx) + var(--u) * var(--px) - var(--cx) - var(--mid) * var(--pitch)); --fy: calc(var(--by) + var(--u) * var(--py) - var(--row)); position: absolute; left: calc(var(--mid) * var(--pitch)); translate: -50% -50%; animation: c-hurl .42s calc(var(--hit) - .26s) backwards, c-snag .3s var(--snag); }
+.c-straight .c-cards > div:nth-child(2) { --px: 79.17; --py: 31.5; }
+.c-straight .c-cards > div:nth-child(3) { --px: 37.5; --py: 51.3; }
+.c-straight .c-cards > div:nth-child(4) { --px: 99.55; --py: 37.7; }
+.c-straight .c-cards > div:nth-child(5) { --px: 2.23; --py: 46; }
+.c-straight .c-cards > div::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: calc(var(--card) * 2.3); aspect-ratio: 1; translate: -50% -50%; background: url('./art/combo/gold-glow.webp') 0 0 / 100% 100%; opacity: .16; animation: c-clap .5s var(--hit) ease-out backwards; }
+.c-straight .c-cards .card { box-shadow: 0 0 0 max(2px, calc(var(--card) * .018)) var(--gold), 0 1.2vh 3vh rgb(0 0 0 / .9); animation: c-molten .42s var(--hit) backwards; }
+/* карты потёрты о золото */
+.c-straight .c-cards .card { background-image: url('./art/combo/gold-rub.webp'); background-position: calc(var(--i) * 25%) 0; background-size: 500% 100%; }
+/* литые буквы: каждая под своей картой */
+.c-straight strong { position: absolute; left: var(--cx); top: calc(100vh - var(--floor) - var(--glyph) / 2); width: 0; height: 0; font-size: 0; transform: none; animation: none; }
+.c-straight strong b { --j: 0; position: absolute; left: calc((var(--j) - 2) * var(--pitch)); width: var(--pitch); height: var(--glyph); translate: -50% -50%; background: url('./art/combo/strit.webp') calc(var(--j) * 25%) 0 / 500% 100%; animation: c-mint .26s calc(var(--word) - .1s + var(--j) * .035s) backwards; }
+.c-lustre { position: absolute; z-index: 1; left: calc(var(--cx) - var(--pitch) * 2.5); top: calc(100vh - var(--floor) - var(--glyph)); width: calc(var(--pitch) * 5); height: var(--glyph); overflow: hidden; mask: url('./art/combo/strit.webp') 0 0 / 100% 100%; }
+.c-lustre > i { position: absolute; top: -10%; bottom: -10%; left: -26%; width: 20%; transform: skewX(-22deg); background: linear-gradient(90deg, transparent, rgb(255 250 224 / .95) 46% 54%, transparent); animation: c-lustre 1s calc(var(--word) + .36s) cubic-bezier(.45, 0, .4, 1); }
+.c-straight strong b:nth-child(2) { --j: 1; }
+.c-straight strong b:nth-child(3) { --j: 2; }
+.c-straight strong b:nth-child(4) { --j: 3; }
+.c-straight strong b:nth-child(5) { --j: 4; }
+.c-straight .c-who { position: absolute; left: 3.4vw; bottom: calc(var(--floor) + 3vh); max-width: 25vw; font-size: clamp(14px, min(1.6vw, 3.1vh), 30px); animation: cut-dim .4s calc(var(--word) + .35s) backwards; }
+.c-straight .c-who > div { box-shadow: 0 0 0 2px var(--gold); }
+@keyframes c-dolly { from { transform: scale(1.16); } to { transform: scale(1.05); } }
+@keyframes c-settle { from { transform: scale(1.1); animation-timing-function: cubic-bezier(.1, .8, .3, 1); } 34% { transform: scale(1.02); animation-timing-function: linear; } }
+@keyframes c-unwind { from { transform: rotate(-170deg); } }
+@keyframes c-gild { from, 22.727% { opacity: .002; } 35.227% { opacity: .13; } 52.909% { opacity: .2; } 53.409% { opacity: 0.36; } 59.727% { opacity: 0.25; } 60.227% { opacity: 0.42; } 66.545% { opacity: 0.3; } 67.045% { opacity: 0.47; } 73.364% { opacity: 0.35; } 73.864% { opacity: 0.53; } 80.182% { opacity: 0.4; } 80.682% { opacity: 0.6; } 99.6% { opacity: .42; } to { opacity: .9; } }
+@keyframes c-omen { from { opacity: .002; } 7.955% { opacity: .035; } 22.727% { opacity: .15; } 52.909% { opacity: .24; } 53.409% { opacity: 0.36; } 59.727% { opacity: 0.25; } 60.227% { opacity: 0.42; } 66.545% { opacity: 0.3; } 67.045% { opacity: 0.47; } 73.364% { opacity: 0.35; } 73.864% { opacity: 0.53; } 80.182% { opacity: 0.4; } 80.682% { opacity: 0.6; } 99.6% { opacity: .42; } to { opacity: .9; } }
+@keyframes c-ghost { from { opacity: .002; } 17% { opacity: .03; } 50% { opacity: .14; } }
+@keyframes c-heat { from, 52.909% { opacity: .002; } 53.409% { opacity: 0.5; } 59.727% { opacity: 0.1; } 60.227% { opacity: 0.56; } 66.545% { opacity: 0.17; } 67.045% { opacity: 0.62; } 73.364% { opacity: 0.24; } 73.864% { opacity: 0.68; } 80.182% { opacity: 0.31; } 80.682% { opacity: 0.78; } 99.6% { opacity: .5; } to { opacity: 1; } }
+@keyframes c-glare { from, 42.273% { opacity: .002; } 45.455% { opacity: 1; } 47.273% { opacity: .45; } 50.909% { opacity: .9; } to { opacity: 1; } }
+@keyframes c-loomed { from { opacity: .002; filter: brightness(1); } 14.894% { opacity: .07; } 42.553% { opacity: .34; filter: brightness(1); } 61.702% { opacity: 1; filter: brightness(.36); } 85.106% { filter: brightness(.42); } to { filter: brightness(1); } }
+@keyframes c-inked { from { opacity: .002; } 30% { opacity: 1; } 55% { opacity: .55; } }
+@keyframes c-unseal { from { opacity: .002; transform: scale(.08); } 20% { opacity: 1; } }
+@keyframes c-hoop { from { opacity: .002; transform: scale(.2); } 2% { opacity: 1; } to { opacity: 0; transform: scale(1.7); } }
+@keyframes c-kiln { from { opacity: 1; transform: scale(.3); } 30% { opacity: 1; transform: scale(1.5); } }
+@keyframes c-shoot { from { transform: none; } .5% { transform: translateX(-100%); animation-timing-function: cubic-bezier(.25, .3, .8, .95); } 78% { transform: translateX(0); } 89% { transform: translateX(-1.4%); } }
+@keyframes c-mute { from, to { opacity: .002; } }
+@keyframes c-flit { from { opacity: .002; transform: none; } .5% { opacity: 1; transform: translateX(-100%); } 50% { opacity: 1; transform: none; } to { opacity: 0; } }
+@keyframes c-pluck { 0% { rotate: 1deg; } 20% { rotate: -.75deg; } 40% { rotate: .5deg; } 60% { rotate: -.3deg; } 80% { rotate: .15deg; } }
+@keyframes c-hurl { from { opacity: .002; transform: translate(var(--fx), var(--fy)) scale(.05) rotate(-80deg); animation-timing-function: cubic-bezier(.5, .1, .9, .7); } 12% { opacity: 1; } 62% { transform: scale(1.28) rotate(7deg); animation-timing-function: ease-out; } 82% { transform: scale(.95) rotate(-1.5deg); } }
+@keyframes c-snag { 0% { transform: none; } 18% { transform: translateX(9%) rotate(6deg) scale(1.06); } 45% { transform: translateX(-3%) rotate(-2.5deg); } 72% { transform: translateX(1%) rotate(1deg); } }
+@keyframes c-molten { from { filter: brightness(.7) sepia(1) saturate(2.2); } }
+@keyframes c-clap { from { opacity: 0; } 12% { opacity: 1; } }
+@keyframes c-mint { from { opacity: .002; transform: translateY(-9vh) scale(2.3); animation-timing-function: cubic-bezier(.6, 0, 1, .7); } 24% { opacity: 1; } 54% { transform: scaleY(.9); } 76% { transform: translateY(-.8vh); } }
+@keyframes c-lustre { to { transform: translateX(660%) skewX(-22deg); } }
+@keyframes c-spangle { from, to { opacity: .002; transform: scale(.1) rotate(-30deg); } 45% { opacity: 1; transform: none; } }
+@keyframes c-boon { from { opacity: .002; transform: scale(3); } 2%, 18% { opacity: 1; } 18% { transform: scale(6); } to { opacity: 0; } }
+@keyframes c-waver { from { opacity: 0; transform: none; } 20% { opacity: .9; } 50% { transform: translate(1.4vw, -14vh); } 80% { opacity: .7; } to { opacity: 0; transform: translate(-.6vw, -30vh); } }
+.room.is-choosing .c-straight { --floor: 88px; }
+/* на узких экранах ладонь выше карт, поэтому цепь идёт через весь экран */
+@media (max-aspect-ratio: 3/2) { .c-leash { left: -6vw; } .is-tether, .c-grip { display: none; } }
+@media (min-aspect-ratio: 2/1) { .c-straight { --w: min(104vw, 212vh); } .c-plate { mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); } }
+/* 4K: наезд камеры заставляет перерисовать фон и фигуру крупнее, и видеопамяти не хватает, куски картинки пропадают на кадр. Там камера стоит */
+@media (min-width: 3000px), (min-width: 2400px) and (min-resolution: 1.4dppx), (min-width: 1800px) and (min-resolution: 1.9dppx) { .c-straight .c-box { animation: none; } }
+@media (orientation: portrait) {
+  .combo.c-straight { --w: max(104vw, 116vh); --bx: calc(50vw - var(--u) * 56); --by: -1vh; --cx: 50vw; --card: min(18vw, 13vh); --pitch: var(--card); --floor: 15vh; }
+  .combo.c-straight .c-box { left: var(--bx); bottom: auto; height: auto; translate: none; }
+  .combo.c-straight .c-text { inset: 0; width: auto; height: auto; }
+  .combo.c-straight strong { font-size: 0; }
+  .combo.c-straight .c-who { left: 50%; translate: -50% 0; bottom: 4vh; max-width: 86vw; }
+  .c-plate, .c-straight .c-art { mask-image: linear-gradient(#000 70%, transparent 97%); }
+  .room.is-choosing .c-straight { --floor: 176px; }
+}
 
-/* ── флеш, красный костюм: красная полоса сметает экран, за ней пролёт со шлейфом.
-   Волосы обрезаны снизу и справа, бант сверху: картинка во всю высоту, прижата к правому краю и ездит только вправо-влево ── */
-.c-flush-red { --bg: #0a2c36; --card: min(17vh, 7.6vw); --t0: .75s; --step: .07s; --word: .95s; }
-.c-flush-red .c-text { inset: auto auto 4vh 3vw; width: 37vw; gap: 2.4vh; }
-.c-flush-red strong { font-size: min(11vw, 21vh); }
-.c-flush-red .c-box { left: auto; right: -5vw; bottom: -2vh; height: 104vh; animation: c-glide 1.7s .78s ease-in-out infinite alternate; }
-.c-flush-red .c-art { animation: c-dash .5s .28s var(--ease) backwards; }
-.c-ghost { position: absolute; inset: 0; background: #ff2e1f; mask-size: 100% 100%; opacity: 0; animation: c-ghost .75s .28s var(--ease) backwards; }
-.c-ghost + .c-ghost { background: #ffb13b; animation-duration: 1s; }
-.c-sweep { position: absolute; inset: -10vh 0; background: #e5261b; transform: translateX(-160vw) skewX(-18deg); animation: c-sweep .7s .05s cubic-bezier(.5, 0, .4, 1) backwards; }
-.c-drift { position: absolute; inset: 0; color: #2b6573; }
-.c-drift i, .c-gale i { position: absolute; width: calc(5vmin * var(--s)); height: calc(5vmin * var(--s)); rotate: var(--turn); }
-.c-drift i { animation: c-drift 4s var(--late) ease-in-out infinite alternate; }
-.c-drift svg, .c-gale svg, .c-sparks svg { display: block; width: 100%; height: 100%; }
-.c-flush-red .c-cards > div, .c-flush-wind .c-cards > div { translate: 0 calc(var(--mid) * var(--mid) * 2.4%); rotate: calc(var(--mid) * 5deg); }
-.c-flush-red .c-cards > div { animation: c-fan .5s var(--t0) var(--ease) backwards; }
-@keyframes c-glide { from { transform: none; } to { transform: translateX(-3.4vw); } }
-@keyframes c-dash { from { transform: translateX(110vw); } }
-@keyframes c-ghost { from { opacity: .9; transform: translateX(110vw); } 60% { opacity: .55; } to { opacity: 0; transform: none; } }
-@keyframes c-sweep { from { transform: translateX(150vw) skewX(-18deg); } }
-@keyframes c-drift { from { transform: translate(-2vmin, 3vmin) rotate(-20deg); } to { transform: translate(2vmin, -3vmin) rotate(25deg); } }
-@keyframes c-fan { from { opacity: 0; transform: translateX(calc(var(--mid) * -109%)) rotate(calc(var(--mid) * -5deg)); } 12% { opacity: 1; } }
+/* ── флеш, Сукуна: в черноте загораются метки на лице. Пять ударов, на каждом карта, и с каждым он виднее. Вокруг него шквал: сотня длинных тонких разрезов,
+   часть за спиной, часть спереди, к финалу всё чаще. Каждый нарисован по кадрам, как в аниме: четыре рисунка на 0,19 с, белое на чёрном.
+   В конце они сплетаются в сеть вокруг него, и на 0,05 с всё становится негативом (c-negative): белый фон, чёрный силуэт, чёрные разрезы.
+   Потом один тонкий надрез через весь экран, короткая тишина, и чернота разъезжается на две половины. В разрезе красный свет и чёрное слово,
+   на его фоне стоит он, а мазки вылетают из-за спины и застывают. Половины — это две чёрные створки: движутся только они, свет и слово лежат за ними готовые.
+   Створки, удары и карты стоят в одних осях: начало в середине главного разреза (50vw, --cy), поворот --tilt. --gap: на сколько створки разъехались
+   у концов экрана, --belly: на сколько разрез шире в середине, --drop и --aside: где от его середины ряд карт. Картинка снизу обрезана, низ всегда за краем или в тени.
+   Вспышек на весь экран две, негатив и главный разрез: чаще трёх в секунду нельзя, это опасно для людей с эпилепсией ── */
+.c-flush-slash { --bg: #000; --fg: #f6e9e7; --hot: #ec1420; --card: min(14.5vh, 6.8vw); --t0: .42s; --step: .16s; --cut: 1.2s; --word: 1.42s; --tilt: -7deg; --cy: 30vh; --gap: 11.5vh; --belly: 7vh; --edge: .45vh; --pic: min(112vh, 66vw); --base: -2vh; --size: min(18.2vw, 38vh); --drop: 50.5vh; --aside: -6.2vh; }
+.c-flush-slash .c-shake { --jolt: .8; isolation: isolate; animation: jolt .15s .42s, jolt .15s .58s, jolt .15s .74s, jolt .15s .9s, jolt .15s 1.06s, c-slam-shake .55s var(--word), c-gone .01s var(--exit) forwards; }
+/* слои закреплены: иначе в начале и в конце каждого движения браузер собирает экран заново, и на ударе кадр замирал на 0,1 с */
+.c-flush-slash :is(.c-door, .c-wound, .c-hairline, .is-paint, .is-blades, .is-body, .c-cards > div, strong b), .c-flush-slash .c-wound::before, .c-flush-slash .c-shake { will-change: transform; }
+.c-flush-slash .c-wound::after, .c-ember, .c-cut, .c-struck b, .c-negative, .c-hem, .c-huge, .c-slit { will-change: opacity; }
+.c-flush-slash .c-back { z-index: -6; }
+.c-split { position: absolute; z-index: -5; left: 50vw; top: var(--cy); width: 0; height: 0; rotate: var(--tilt); }
+.c-split.is-doors { z-index: -3; }
+.c-split.is-front { z-index: 1; }
+.c-wound { position: absolute; left: -75vw; top: -30vh; width: 150vw; height: 60vh; background: linear-gradient(90deg, rgb(0 0 0 / .72) 14%, transparent 36% 64%, rgb(0 0 0 / .72) 86%), radial-gradient(50% 64% at 50% 50%, #ff3030, #dc101b 38%, #a80912 72%, #6a050c); }
+/* полосы света бегут вдоль разреза */
+.c-wound::before { content: ''; position: absolute; inset: 0 -40vw; background: linear-gradient(transparent 31%, rgb(255 150 120 / .5) 31.3%, transparent 31.8% 39%, rgb(60 0 4 / .5) 39.4%, transparent 40.4% 57%, rgb(255 120 100 / .42) 57.2%, transparent 57.6% 63%, rgb(60 0 4 / .45) 63.6%, transparent 65%); mask-image: repeating-linear-gradient(90deg, transparent 0 4vw, #000 15vw 19vw, transparent 38vw); animation: c-stream 2.38s var(--word) cubic-bezier(.1, .6, .4, 1) backwards; }
+.c-wound::after { content: ''; position: absolute; inset: 0; background: radial-gradient(50% 50% at 50% 50%, #fff2ea, rgb(255 120 90 / .8) 40%, rgb(255 40 40 / .3) 75%, transparent); opacity: .002; animation: c-sear .5s var(--word) ease-out; }
+.c-door { position: absolute; left: -80vw; bottom: 0; width: 160vw; height: 130vh; background: #000; transform: translateY(calc(var(--gap) * -1)); animation: c-door .6s var(--word) cubic-bezier(.06, .9, .2, 1) backwards; }
+.c-door.is-low { --way: -1; top: 0; bottom: auto; transform: translateY(var(--gap)); }
+.c-door i { position: absolute; inset: 0; background: linear-gradient(90deg, transparent 16%, var(--hot) 32%, #ffd9cf 50%, var(--hot) 68%, transparent 84%); animation: c-veiled .01s var(--word) backwards; }
+.c-hairline { position: absolute; display: block; width: 190vw; height: .6vmin; margin: -.3vmin 0 0 -95vw; background: linear-gradient(90deg, var(--hot), #fff 26% 74%, var(--hot)); clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%); opacity: .002; animation: c-hairline .4s var(--cut) linear; }
+/* разрез: четыре рисунка подряд, замах, пик, распад и красный след с искрами; в hit-cuts.webp пять таких четвёрок одна под другой.
+   Рисунки сменяются жёстко (c-cut), а сам разрез при этом проносится вперёд (c-dash) */
+.c-cut { position: absolute; left: var(--x); top: var(--y); width: var(--long); aspect-ratio: 10; margin: calc(var(--long) / -20) calc(var(--long) / -2); rotate: var(--turn); scale: 1 var(--flip); background: url('./art/combo/hit-cuts.webp') 0 calc(var(--row) * 21.0526%) / 100% 2000%; opacity: .002; animation: c-cut .19s var(--late) step-end, c-dash .19s var(--late) cubic-bezier(.1, .8, .3, 1), c-gone .01s max(1.6s, calc(var(--late) + .22s)) forwards; }
+/* негатив: один кадр на 0,05 с, он на нём чёрный силуэт */
+.c-negative { position: absolute; z-index: -1; inset: -3vmax; background: url('./art/combo/hit-flip.webp') 50% 40% / cover; opacity: .002; animation: c-negative .05s 1.15s, c-gone .01s 1.6s forwards; }
+.c-hem { position: absolute; inset: 0 0 -30%; background: #000; opacity: .002; animation: c-negative .05s 1.15s, c-gone .01s 1.6s forwards; }
+.c-split.is-behind { z-index: -1; }
+/* искра там, где разрез прошёл через карту */
+.c-struck { position: absolute; left: calc(var(--mid) * var(--card) * .79 + var(--aside)); top: var(--drop); }
+.c-struck b { position: absolute; width: 24vmin; height: 24vmin; margin: -12vmin; background: url('./art/combo/hit-star.webp') 0 0 / 100% 200%; opacity: .002; animation: c-hit-spark .08s calc(var(--t0) + var(--i) * var(--step) + .034s) step-end; }
+/* два гигантских разреза крест-накрест, из угла в угол экрана, и третий, которым сцена заканчивается. В hit-huge.webp две четвёрки рисунков: изогнутая и прямая */
+.c-huge { --late: .98s; --turn: 30deg; --row: 0; position: absolute; z-index: 1; left: 50vw; top: 50vh; width: 138vmax; aspect-ratio: 2600 / 230; margin: -6.1vmax -69vmax; rotate: var(--turn); background: url('./art/combo/hit-huge.webp') 0 calc(var(--row) * 57.1429%) / 100% 800%; opacity: .002; animation: c-huge .27s var(--late) step-end, c-dash .27s var(--late) cubic-bezier(.1, .8, .3, 1), c-gone .01s max(1.6s, calc(var(--late) + .3s)) forwards; }
+.c-huge.is-second { --late: 1.07s; --turn: 149deg; }
+/* конец: разрез рассекает всю сцену (--exit), половины чуть расходятся, миг висят и разлетаются, а под ними уже стол.
+   Половины — две неподвижные копии последнего кадра (.is-twin), до этого мига они почти прозрачны, а сама сцена в этот миг исчезает: разъезжаться ей тяжело, на больших экранах у неё пропадали куски. --slant: наклон разреза, --sin и --cos от него же */
+.c-flush-slash { --exit: 3.32s; --slant: 17deg; --sin: .2924; --cos: .9563; --ey: 50vh; --ex: 24.5vw; }
+.c-huge.is-exit { --late: calc(var(--exit) - .1s); --turn: var(--slant); --row: 1; z-index: auto; top: var(--ey); }
+.c-flush-slash .is-twin { --side: -1; --half: polygon(-30vw calc(var(--ey) - var(--ex)), 130vw calc(var(--ey) + var(--ex)), 130vw 160vh, -30vw 160vh); opacity: .002; contain: strict; will-change: transform, opacity; animation: c-halve .42s var(--exit) forwards; }
+.c-flush-slash .is-twin.is-high { --side: 1; --half: polygon(-30vw -60vh, 130vw -60vh, 130vw calc(var(--ey) + var(--ex)), -30vw calc(var(--ey) - var(--ex))); }
+/* contain: копия не рисует ничего за краями экрана, иначе сцена замирает на старте на 0,1–0,2 с */
+.is-twin *, .is-twin *::before, .is-twin *::after { will-change: auto !important; }
+.is-twin :not(.c-slit), .is-twin *::before, .is-twin *::after { animation: none !important; }
+/* масштаб, до которого сама сцена дорастает к --exit */
+.c-flush-slash .is-twin .c-box { transform: scale(1.0222); }
+.is-twin :is(.c-cut, .c-seam, .c-huge, .c-struck, .c-hairline, .c-negative, .c-hem, .c-spray, .c-glitter) { display: none; }
+/* раскалённый край среза: каждая половина уносит свою сторону полосы */
+.c-slit { position: absolute; z-index: 3; left: 50vw; top: var(--ey); width: 150vmax; height: 1.1vmin; margin: -.55vmin -75vmax; rotate: var(--slant); background: linear-gradient(90deg, var(--hot), #fff 24% 76%, var(--hot)); box-shadow: 0 0 1.2vmin .3vmin rgb(255 70 50 / .9), 0 0 5vmin 1vmin rgb(236 20 32 / .55); opacity: .002; animation: c-slit-on .01s var(--exit) forwards; }
+.c-ember { position: absolute; z-index: -2; left: 50vw; top: calc(100vh - var(--base) - var(--pic) * .7); width: 150vh; height: 150vh; translate: -50% -50%; background: radial-gradient(closest-side, rgb(214 16 26 / .62), rgb(120 6 14 / .3) 38%, transparent 78%); opacity: .34; animation: c-ember var(--word); }
+.c-flush-slash .c-box { left: 50%; bottom: var(--base); height: var(--pic); translate: -50% 0; transform-origin: 50% 100%; animation: c-loom var(--word), c-impact 2.38s var(--word) forwards; }
+.c-flush-slash .is-body { animation: c-wake var(--word), c-blaze-up .7s var(--word) ease-out; }
+.c-flush-slash .is-paint, .c-flush-slash .is-blades { transform-origin: 49% 94%; animation: c-lash .5s var(--word) cubic-bezier(.08, .8, .16, 1) backwards; }
+.c-flush-slash .is-paint { --spin: -9deg; }
+.c-flush-slash .is-blades { --spin: 7deg; animation-delay: calc(var(--word) + .03s); }
+.c-marks { position: absolute; left: 41.667%; top: 38.624%; width: 19.048%; height: 36.508%; opacity: .92; animation: c-mark-on var(--word), c-pulse-mark 2.38s var(--word); }
+.c-spray { position: absolute; left: 50vw; top: var(--cy); }
+.c-spray i { position: absolute; width: calc(3.4vmin * var(--s)); height: calc(.7vmin * var(--s)); margin: calc(-.35vmin * var(--s)) calc(-1.7vmin * var(--s)); border-radius: 50%; background: var(--tone); rotate: var(--turn); opacity: .002; animation: c-spray var(--drop) var(--word) cubic-bezier(.1, .7, .4, 1); }
+.c-flush-slash .c-glitter { z-index: -2; }
+.c-flush-slash .c-glitter i { width: calc(.5vmin * var(--s)); height: calc(.5vmin * var(--s)); background: #e3202b; box-shadow: 0 0 1vmin .1vmin rgb(220 20 30 / .6); }
+.c-flush-slash .c-text { z-index: auto; inset: 0; width: auto; display: block; }
+.c-flush-slash strong { position: absolute; z-index: -4; left: 3vw; right: 3vw; top: var(--cy); translate: 0 -50%; rotate: var(--tilt); display: flex; justify-content: space-between; font-size: var(--size); line-height: .74; letter-spacing: -.03em; transform: none; animation: none; }
+/* сквозь тонкие надрезы в буквах виден красный свет */
+.c-flush-slash strong b { padding-block: .03em; color: transparent; background: linear-gradient(118deg, #000 36.6%, transparent 36.7% 37.5%, #000 37.6% 71%, transparent 71.1% 71.7%, #000 71.8%); background-clip: text; animation: c-part-left .7s var(--word) cubic-bezier(.1, .8, .2, 1) backwards; }
+.c-flush-slash strong b + b { background-image: linear-gradient(62deg, #000 30%, transparent 30.1% 30.7%, #000 30.8% 62%, transparent 62.1% 62.9%, #000 63%); animation-name: c-part-right; }
+.c-flush-slash .c-cards { position: absolute; z-index: 2; left: 50vw; top: var(--cy); width: 0; height: 0; display: block; rotate: var(--tilt); }
+.c-flush-slash .c-cards > div { position: absolute; left: calc(var(--mid) * var(--card) * .79 + var(--aside)); top: var(--drop); translate: -50% -50%; animation: c-unsheathe .26s calc(var(--t0) + var(--i) * var(--step) + .03s) cubic-bezier(.2, .8, .3, 1) backwards; }
+/* карта разворачивается ровно из своего разреза: наклоны у клинков те же, что в HITS */
+.c-flush-slash .c-cards > div:nth-child(1) { --turn: 46deg; }
+.c-flush-slash .c-cards > div:nth-child(2) { --turn: -38deg; }
+.c-flush-slash .c-cards > div:nth-child(3) { --turn: 68deg; }
+.c-flush-slash .c-cards > div:nth-child(4) { --turn: -54deg; }
+.c-flush-slash .c-cards > div:nth-child(5) { --turn: -9deg; }
+/* разрезы, которые срезают с карт куски, идут поверх карт. Кусок (c-chip) отлетает рывком и дальше медленно плывёт, как в замедленной съёмке: последний удар рассекает и его */
+.c-split.is-over { z-index: 3; }
+.c-flush-slash .c-cards > div::before { content: ''; position: absolute; inset: 0; border-radius: calc(var(--card) * .08); box-shadow: 0 1.2vh 3vh rgb(0 0 0 / .8); }
+.c-flinch { position: relative; animation: c-flinch .26s var(--late); }
+.c-chip { position: absolute; inset: 0; transform: translate(calc(var(--card) * var(--x)), calc(var(--card) * var(--y))) rotate3d(.5, .35, 1, var(--spin)) scale(var(--grow)); animation: c-chip calc(var(--exit) - var(--late)) var(--late) cubic-bezier(.05, .82, .4, .84) backwards; }
+.c-flinch, .c-chip { will-change: transform; }
+.c-seam { position: absolute; width: calc(var(--card) * var(--long)); height: calc(var(--card) * .1); margin-top: calc(var(--card) * -.05); transform-origin: 0 50%; rotate: var(--turn); background: linear-gradient(transparent, rgb(255 40 24 / .55) 30%, #ff5a3c 42%, #fff 47% 53%, #ff5a3c 58%, rgb(255 40 24 / .55) 70%, transparent); clip-path: polygon(0 50%, 12% 0, 88% 0, 100% 50%, 88% 100%, 12% 100%); opacity: .002; will-change: opacity; animation: c-seam min(.7s, calc(var(--exit) - var(--late))) var(--late) ease-in; }
+.c-flush-slash .c-cards .card { box-shadow: 0 0 0 max(1px, calc(var(--card) * .012)) #000; }
+.c-flush-slash .c-who { position: absolute; z-index: 2; left: 50vw; top: var(--cy); rotate: var(--tilt); transform: translate(calc(var(--aside) * 1.1 - 50%), calc(var(--drop) + var(--card) * .5 + 1.4vh)); transform-origin: 0 0; max-width: 60vw; font-size: clamp(13px, min(1.35vw, 2.6vh), 28px); animation: c-veiled .4s calc(var(--word) + .35s) backwards; filter: drop-shadow(0 0 .3em #000) drop-shadow(0 0 .5em #000); }
+.c-flush-slash .c-who > div { box-shadow: 0 0 0 2px var(--hot); }
+/* до своего выхода детали почти прозрачны, но не совсем: полностью прозрачное браузер заранее не готовит и замирает на ударе */
+@keyframes c-veiled { from { opacity: .002; } }
+@keyframes c-door { from { transform: translate(calc(var(--way, 1) * 5vw), calc(var(--way, 1) * var(--belly))); } }
+@keyframes c-stream { from { transform: translateX(-38vw); } }
+@keyframes c-sear { from { opacity: .95; } }
+@keyframes c-cut { from { opacity: 1; } 16% { opacity: 1; background-position-y: calc(var(--row) * 21.0526% + 5.2632%); } 42% { opacity: 1; background-position-y: calc(var(--row) * 21.0526% + 10.5263%); } 69% { opacity: 1; background-position-y: calc(var(--row) * 21.0526% + 15.7895%); } }
+@keyframes c-dash { from { transform: translateX(-14%); } to { transform: translateX(3%); } }
+@keyframes c-huge { from { opacity: 1; } 11% { opacity: 1; background-position-y: calc(var(--row) * 57.1429% + 14.2857%); } 48% { opacity: 1; background-position-y: calc(var(--row) * 57.1429% + 28.5714%); } 74% { opacity: 1; background-position-y: calc(var(--row) * 57.1429% + 42.8571%); } }
+@keyframes c-slit-on { to { opacity: 1; } }
+@keyframes c-halve {
+  from { opacity: 1; clip-path: var(--half); transform: none; animation-timing-function: cubic-bezier(.1, .9, .3, 1); }
+  14% { transform: translate(0, calc(var(--side) * -1.6vh)); animation-timing-function: linear; }
+  36% { transform: translate(0, calc(var(--side) * -2.7vh)); animation-timing-function: cubic-bezier(.55, 0, .85, .55); }
+  to { opacity: 1; clip-path: var(--half); transform: translate(calc(var(--side) * var(--sin) * (80vh + 30vw)), calc(var(--side) * var(--cos) * (-80vh - 30vw))) rotate(calc(var(--side) * -5deg)); }
+}
+/* отыгравшее убирается совсем: почти прозрачное тоже держит видеопамять, и на больших экранах её не хватало на концовку */
+@keyframes c-gone { to { visibility: hidden; } }
+@keyframes c-negative { from, to { opacity: 1; } }
+@keyframes c-hit-spark { from { opacity: 1; } 55% { opacity: 1; background-position-y: 100%; } }
+@keyframes c-hairline { from { opacity: 1; transform: translateX(-50%) scale(0, .7); } 16% { opacity: 1; transform: scale(1, .7); } 53% { opacity: 1; transform: scale(1, .7); } 62% { opacity: 1; transform: scale(1, 9); } to { opacity: 0; transform: scale(1, 0); } }
+/* свет за ним только прибавляется: на каждом разрезе ступенькой. Моменты: .42, .58, .74, .9 и 1.06 с из 1.42 */
+@keyframes c-ember { from { opacity: 0; } 29.5% { opacity: .3; } 29.6%, 40.8% { opacity: .46; } 40.9%, 52% { opacity: .58; } 52.1%, 63.3% { opacity: .7; } 63.4%, 74.6% { opacity: .84; } 74.7%, to { opacity: 1; } }
+@keyframes c-wake { from { filter: brightness(0); } 29.5% { filter: brightness(.16); } 29.6%, 40.8% { filter: brightness(.27); } 40.9%, 52% { filter: brightness(.37); } 52.1%, 63.3% { filter: brightness(.48); } 63.4%, 74.6% { filter: brightness(.58); } 74.7%, to { filter: brightness(.7); } }
+@keyframes c-blaze-up { from { filter: brightness(1.5); } }
+/* на каждом ударе он рывком ближе и обратно не отходит */
+@keyframes c-loom { from, 29.5% { transform: scale(.86); } 29.6%, 40.8% { transform: scale(.88); } 40.9%, 52% { transform: scale(.9); } 52.1%, 63.3% { transform: scale(.925); } 63.4%, 74.6% { transform: scale(.945); } 74.7%, to { transform: scale(.965); } }
+@keyframes c-impact { from { transform: scale(.965); animation-timing-function: cubic-bezier(.1, .8, .2, 1); } 22% { transform: none; animation-timing-function: linear; } to { transform: scale(1.03); } }
+/* мазки вылетают и застывают: без отскока и возврата */
+@keyframes c-lash { from { opacity: .002; transform: scale(.25) rotate(var(--spin)); } 4% { opacity: 1; } }
+@keyframes c-mark-on { from, 4% { opacity: 0; } 11% { opacity: 1; } 17% { opacity: .6; } 25%, to { opacity: 1; } }
+@keyframes c-pulse-mark { from { filter: brightness(1.8); } 20%, 45% { filter: brightness(1); } 60% { filter: brightness(1.4); } }
+@keyframes c-spray { from { opacity: 1; transform: none; } 55% { opacity: 1; } to { opacity: 0; transform: translate(var(--x), var(--y)) scale(.3, .5); } }
+@keyframes c-flinch { 22% { transform: translate(-1.5%, 2.5%) rotate(-3.5deg); } }
+@keyframes c-chip { from { transform: none; } }
+@keyframes c-seam { from, 18% { opacity: 1; } }
+@keyframes c-unsheathe { from { opacity: .002; transform: scale(1.5) rotate(var(--turn)) scaleY(.02) rotate(calc(var(--turn) * -1)); } 8% { opacity: 1; } to { transform: scale(1) rotate(var(--turn)) scaleY(1) rotate(calc(var(--turn) * -1)); } }
+.room.is-choosing .c-flush-slash { --base: 7vh; --pic: min(104vh, 62vw); --cy: 27vh; --drop: 43vh; --aside: -5.3vh; }
+.room.is-choosing .c-flush-slash .c-box::after { content: ''; position: absolute; inset: 76% -100vw -40vh; background: linear-gradient(transparent, #000 calc(var(--pic) * .17)); }
+/* обычное растворение сцены здесь не нужно: она уже разъехалась */
+@media (prefers-reduced-motion: no-preference) { .combo.c-flush-slash.is-leaving { opacity: 1; } }
+/* вертикальный экран: разрез наверху, слово целиком, он под ним */
+@media (orientation: portrait) {
+  .combo.c-flush-slash { --pic: min(70vh, 190vw); --base: 13vh; --card: min(11.5vh, 20vw); --cy: 17vh; --gap: 8.4vh; --belly: 2vh; --size: min(30vw, 18vh); --drop: 60vh; --aside: -7.3vh; }
+  .combo.c-flush-slash .c-box { left: 50%; bottom: var(--base); height: var(--pic); }
+  .combo.c-flush-slash .c-box::after { content: ''; position: absolute; inset: 77% -100vw -60vh; background: linear-gradient(transparent, #000 calc(var(--pic) * .16)); }
+  .c-ember { width: 104vh; height: 104vh; }
+  .c-huge { --turn: 58deg; }
+  .c-huge.is-second { --turn: 121deg; }
+  .combo.c-flush-slash .c-who { font-size: clamp(14px, 2vh, 28px); }
+  .combo.c-flush-slash .c-text { inset: 0; width: auto; height: auto; }
+  .combo.c-flush-slash strong { left: 0; right: 0; justify-content: center; font-size: var(--size); }
+  .room.is-choosing .combo.c-flush-slash { --base: 22vh; --pic: min(64vh, 175vw); --cy: 15vh; --drop: 51vh; --aside: -6.2vh; }
+}
 
-/* ── флеш, спортивный костюм: на закате один силуэт, за спиной встаёт солнце, и свет сползает по ней сверху вниз ── */
-.c-flush-wind { --bg: linear-gradient(#ff8a3d, #ff5526 70%, #d93a1c); --fg: #1a0705; --card: min(18vh, 9vw); --t0: .9s; --step: .08s; --word: 1.25s; }
-.c-sun { position: absolute; left: 31vw; top: 7vh; width: 84vh; height: 84vh; margin-left: -42vh; border-radius: 50%; background: linear-gradient(#fff3cf, #ffc46b); animation: c-sunrise 1.5s .1s cubic-bezier(.2, .6, .3, 1) backwards; }
-.c-clouds { position: absolute; inset: 0; overflow: hidden; }
-.c-clouds i { position: absolute; left: 8vw; top: 58vh; width: 44vw; height: 2.2vh; border-radius: 9vh; background: #ff7434; animation: c-cloud var(--ms) linear both; }
-.c-clouds i:nth-child(2) { left: 22vw; top: 66vh; width: 52vw; height: 3vh; background: #ff682d; animation-direction: reverse; }
-.c-clouds i:nth-child(3) { left: -6vw; top: 74vh; width: 50vw; height: 3.6vh; background: #fb5d29; }
-.c-clouds i:nth-child(4) { left: 46vw; top: 24vh; width: 24vw; height: 1.6vh; background: #ff9a55; }
-.c-flush-wind .c-box { left: -1.5vw; height: min(97vh, calc(57vw / var(--ar))); transform-origin: 0 100%; mask-image: linear-gradient(90deg, #000 84%, transparent 99%); animation: c-push var(--ms) ease-out backwards; }
-.c-flush-wind .c-art { filter: brightness(1.6) contrast(1.05); }
-.c-shade { position: absolute; inset: 0; mask-size: 100% 100%; }
-.c-shade::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 160%; background: linear-gradient(transparent, #170503 32%); transform: translateY(100%); animation: c-dawn 1.15s .45s cubic-bezier(.45, 0, .5, 1) backwards; }
-.c-gale { position: absolute; inset: 0; color: var(--suit); animation: cut-dim .5s .8s backwards; }
-.c-gale i { left: 0; transform: translateX(-20vw); animation: c-gale var(--drop) var(--late) linear infinite; }
-.c-flush-wind .c-cards > div { animation: c-blown .45s calc(var(--t0) + var(--i) * var(--step)) var(--ease) backwards; }
-@keyframes c-sunrise { from { transform: translateY(85vh); } }
-@keyframes c-dawn { from { transform: translateY(-32%); } }
-@keyframes c-cloud { from { transform: translateX(-3vw); } to { transform: translateX(4vw); } }
-@keyframes c-gale { from { transform: translate(-20vw, 6vh) rotate(0); } to { transform: translate(115vw, -10vh) rotate(420deg); } }
-@keyframes c-blown { from { transform: translate(-90vw, 20vh) rotate(-200deg); } }
+/* ── фулл-хаус: ночное поле ликорисов. За его спиной встаёт кровавая луна, сначала он чёрный силуэт на ней, потом на него
+   ложится свет. Лепестки разлетаются от краёв наружу, карты ложатся на ладони. Слово нарисовано кровью: она стекает сверху
+   вниз и рисует буквы, а потом с них до конца сцены ползут капли. Края картинки уходят в темноту прямо в файле ── */
+.c-full { --bg: #060204; --card: min(7vw, 15vh); --t0: .2s; --step: .08s; --word: .4s; --burst: .1s; --wide: 103vw; --size: min(13.2vw, 28vh); --floor: 12.5vh; --glide: cubic-bezier(.45, 0, .25, 1); }
+.c-full .c-shake { isolation: isolate; }
+.c-full .c-box { left: -1.5vw; top: clamp(-10vh, 61vh - 43vw, -2vh); bottom: auto; width: var(--wide); height: auto; transform-origin: 31% 30%; animation: c-recede var(--ms) cubic-bezier(.25, .5, .4, 1) backwards; }
+.c-moonlight { position: absolute; left: 47%; top: 36%; width: 101%; aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(closest-side, rgb(214 26 24 / .5) 36%, rgb(150 10 18 / .26) 56%, rgb(90 4 14 / .1) 78%, transparent); animation: cut-dim .9s backwards; }
+.c-moon { position: absolute; left: 17%; top: -15.6%; width: 58%; animation: c-moonrise 1.25s cubic-bezier(.16, .7, .3, 1) backwards, cut-dim .45s backwards, c-swell var(--ms) linear backwards; }
+.c-veil { position: absolute; left: -4%; top: 2%; width: 210%; height: 46%; background: url('./art/combo/veil.webp') 0 0 / 50% 100%; animation: cut-dim 1s backwards, c-veil 26s linear infinite; }
+.is-shade { filter: brightness(0); }
+.is-core { mask-image: radial-gradient(ellipse 30% 46% at 36% 34%, #000 25%, transparent); animation: cut-dim .65s calc(var(--burst) - .08s) var(--glide) backwards; }
+.c-full .is-full { animation: cut-dim .8s calc(var(--burst) + .12s) var(--glide) backwards; }
+.c-dusk { position: absolute; inset: 0 -40px -40px; background: linear-gradient(transparent 50%, rgb(6 2 4 / .74) 78%, #060204 96%); }
+.c-bed { position: absolute; inset: 0; }
+.c-bed.is-near { z-index: 1; }
+.c-bed i { --w: calc(42vh * var(--s)); position: absolute; bottom: calc(var(--w) * -.34); width: var(--w); height: var(--w); margin-left: calc(var(--w) * -.5); background: url('./art/combo/lilies.webp') calc(var(--kind) * 100% / 3) 0 / 400% 100%; scale: var(--flip) 1; transform-origin: 50% 100%; animation: c-bloom .95s calc(var(--late) * .45) cubic-bezier(.25, .6, .25, 1) backwards, c-lean 2.4s calc(var(--late) * .45 + .95s) ease-in-out infinite alternate; }
+.c-bed:not(.is-near) i { --w: calc(47vh * var(--s)); opacity: .55; }
+.c-mist { position: absolute; left: -10vw; bottom: -5vh; width: 260vw; height: 46vh; background: url('./art/combo/mist.webp') 0 0 / 130vw 100%; opacity: .36; animation: cut-dim .9s backwards, c-drift-by 30s linear infinite; }
+.c-waft { position: absolute; z-index: 1; inset: 0; animation: cut-dim 1.2s var(--burst) backwards; }
+/* лепестки загораются вместе с ним, а не раньше */
+.c-whirl { position: absolute; z-index: 1; left: 45vw; top: 43vh; animation: c-kindle .68s .02s var(--glide) backwards; }
+/* кольцо лепестков с первого кадра шире середины экрана, поэтому центр чистый. Разлёт идёт одной кривой:
+   размер растёт с постоянным темпом, поворот равномерный, нигде нет толчков */
+.c-whirl img { --span: 118vmax; --from: 1.7; position: absolute; width: var(--span); height: var(--span); margin: calc(var(--span) / -2); opacity: 0; scale: 5.5; will-change: scale, rotate, opacity; animation: c-scatter .76s cubic-bezier(.33, .17, .67, .44) backwards, c-eddy .76s linear backwards, c-fleck .76s linear backwards; }
+.c-whirl img:nth-child(2) { --from: 1.95; scale: 6.3; }
+.c-whirl img:nth-child(3) { --span: 130vmax; --from: 2.2; scale: 7.1; }
+.c-waft i { position: absolute; width: calc(2.4vmin * var(--s)); height: calc(1.2vmin * var(--s)); rotate: var(--turn); border-radius: 100% 10% 100% 10%; background: linear-gradient(90deg, #7c0a10, #e02a24); animation: c-waft 6s var(--late) linear infinite; }
+.c-full .c-text { z-index: auto; inset: 0; width: auto; display: block; }
+.c-full strong { position: absolute; left: 0; right: 0; bottom: var(--floor); display: flex; justify-content: center; font-size: var(--size); line-height: 1; letter-spacing: 0; transform: none; color: transparent; animation: none; }
+.c-full strong b { position: relative; flex: none; width: 3.88em; height: 1.02em; margin: 0 -.1em; }
+.c-full strong b:nth-child(2) { --row: -1.02em; --haze: -1.26em; --after: .12s; width: 3.37em; }
+/* кровь сперва проступает размытым пятном (::after, размыто уже в картинке: filter тут роняет кадры), а стекая, густеет */
+.c-full strong b::before { content: ''; position: absolute; inset: 0; background: url('./art/combo/word.webp') 0 var(--row, 0) / 3.88em 2.04em no-repeat; mask: url('./art/combo/word-run.webp') 0 0 / 100% 300% no-repeat; animation: c-bleed 1.9s calc(var(--word) + var(--after, 0s)) cubic-bezier(.3, .32, .5, 1) backwards, c-soak 1.1s calc(var(--word) + var(--after, 0s)) cubic-bezier(.35, .2, .4, 1) backwards; }
+.c-full strong b::after { content: ''; position: absolute; inset: -.12em 0; opacity: 0; background: url('./art/combo/word-soft.webp') 0 var(--haze, 0) / 3.88em 2.52em no-repeat; mask: url('./art/combo/word-run-soft.webp') 0 0 / 100% 3.3em no-repeat; animation: c-bleed 1.9s calc(var(--word) + var(--after, 0s)) cubic-bezier(.3, .32, .5, 1) backwards, c-seep 1.3s calc(var(--word) + var(--after, 0s)) linear backwards; }
+/* капля: окошко от буквы вниз, в нём струйка съезжает сверху. Сначала из-под буквы видна только сама капля */
+.c-drips i { --at: calc(var(--word) + var(--after, 0s) + var(--late)); position: absolute; left: calc(var(--x) * 1em); top: calc(var(--y) * 1em); width: calc(var(--w) * 1em); height: calc(var(--h) * 1em); overflow: hidden; animation: cut-dim .14s var(--at) backwards; }
+.c-drips i::before { content: ''; position: absolute; inset: 0; background: url('./art/combo/word-drips.webp') calc(var(--u) * -1em) 0 / 2.638em 0.594em no-repeat; animation: c-ooze var(--fall) calc(var(--at) + var(--hang)) cubic-bezier(.3, .45, .35, 1) backwards; }
+.c-full .c-cards { position: absolute; z-index: 2; left: 2.8vw; right: 12.5vw; top: 25vh; justify-content: flex-start; gap: .5vw; perspective: 120vh; }
+.c-full .c-cards > div { position: relative; isolation: isolate; rotate: calc((var(--i) - 1) * 7deg); translate: 0 calc((var(--i) - 1) * (var(--i) - 1) * 1vh); }
+.c-full .c-cards .card { box-shadow: 0 1.2vh 3vh rgb(0 0 0 / .8); animation: c-offer .85s calc(var(--t0) + var(--i) * var(--step)) cubic-bezier(.15, .7, .25, 1) backwards, c-hover 1.9s calc(1.5s + var(--i) * .12s) ease-in-out infinite alternate; }
+.c-full .c-cards > div { animation: none; }
+.c-full .c-cards > .is-pair { --from-x: -32vw; --from-y: 30vh; rotate: calc((var(--i) - 3.5) * 9deg); translate: 0 -19vh; }
+.c-full .c-cards > .is-pair:nth-child(4) { margin-left: auto; }
+.c-full .c-who { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--floor) + var(--size) * .92 + 1.4vh); translate: -50% 0; animation: cut-dim .5s calc(var(--word) + 1.1s) backwards; filter: drop-shadow(0 0 .3em #000) drop-shadow(0 0 .5em #000); }
+@keyframes c-recede { from { transform: scale(1.09); } }
+@keyframes c-moonrise { from { translate: 0 17%; } }
+@keyframes c-swell { from { scale: .95; } }
+@keyframes c-veil { to { transform: translateX(-50%); } }
+@keyframes c-bleed { from { mask-position: 0 100%; } }
+@keyframes c-soak { 0%, 34% { opacity: 0; } }
+@keyframes c-seep { 0% { opacity: 0; animation-timing-function: ease-out; } 32% { opacity: .9; animation-timing-function: ease-in-out; } }
+@keyframes c-ooze { from { transform: translateY(calc(-100% + var(--bulb) * 1em)); } }
+@keyframes c-scatter { from { scale: var(--from); } }
+@keyframes c-eddy { from { rotate: -28deg; } }
+@keyframes c-kindle { from { filter: brightness(.07); } }
+@keyframes c-fleck { from, 74% { opacity: 1; } }
+@keyframes c-bloom { from { opacity: 0; transform: translateY(16%) scale(.5, .25); } }
+@keyframes c-lean { to { rotate: 3.5deg; } }
+@keyframes c-drift-by { to { transform: translateX(-130vw); } }
+@keyframes c-waft { from { opacity: 0; transform: translate(-3vw, 8vh) rotate(0) rotateX(0); } 20%, 80% { opacity: .9; } to { opacity: 0; transform: translate(8vw, -20vh) rotate(150deg) rotateX(220deg); } }
+@keyframes c-offer { from { opacity: 0; transform: translate(var(--from-x, 32vw), var(--from-y, 14vh)) rotate(-200deg) rotateY(160deg) scale(.25); } 30% { opacity: 1; } }
+@keyframes c-hover { to { transform: translateY(-1.2vh); } }
 
-/* ── фулл-хаус: в щели между чёрными створками видно только глаза, потом створки разлетаются, и это панель манги.
-   Плечи обрезаны ровно по рамке панели, по бокам от неё полосы ── */
-.c-full { --bg: var(--white); --fg: var(--black); --card: min(18vh, 9vw); --t0: 1.05s; --step: 0s; --word: 1.3s; --pic: 105vh; --mid-x: 29vw; --top: -3vh; --eye: 44.5vh; --bars: min(15vh, 8.5vw); }
-.c-frame { position: absolute; left: calc(var(--mid-x) - var(--pic) * .3); top: var(--top); bottom: -3vh; width: calc(var(--pic) * .6); overflow: hidden; border: solid var(--black); border-width: 0 1.3vh; background: var(--white); transform: skewX(-3deg); }
-.c-frame > div { position: absolute; inset: 0; transform: skewX(3deg); }
-.c-full .c-box { left: calc(var(--pic) * -.036 - 1.3vh); top: 2vh; bottom: auto; height: var(--pic); animation: c-push var(--ms) ease-out; }
-.c-dots { position: absolute; inset: 0 -6vh; background: radial-gradient(circle, #000 32%, transparent 36%) 0 0 / 1.5vmin 1.5vmin; mask-image: linear-gradient(transparent 30%, rgb(0 0 0 / .42)); }
-.c-full .c-needles { mask-image: radial-gradient(ellipse 62% 52% at 50% 42%, transparent 62%, #000 100%); animation: c-turn 2.9s .66s steps(24) backwards; }
-.c-bars { position: absolute; top: var(--top); bottom: -3vh; left: calc(var(--mid-x) + var(--pic) * .3 + .9vh); width: var(--bars); background: linear-gradient(90deg, #000 18%, #0000 0 23%, #000 0 34%, #0000 0 39.5%, #000 0 47%, #0000 0 53%, #000 0 58%, #0000 0 65%, #000 0 68%, #0000 0 76.5%, #000 0 78.5%, #0000 0 88%, #000 0 89.5%, #0000 0); transform: skewX(-3deg); animation: c-bar-in .24s .68s var(--ease) backwards; }
-.c-bars.is-b { left: calc(var(--mid-x) - var(--pic) * .3 - .9vh - var(--bars)); transform: skewX(-3deg) scaleX(-1); animation-name: c-bar-up; }
-.c-lid { position: absolute; z-index: 3; left: -40px; right: -40px; top: -40px; height: calc(var(--eye) + 40px); background: var(--black); transform: translateY(-110%); animation: c-lid .78s .04s backwards; }
-.c-lid.is-b { top: var(--eye); bottom: -40px; height: auto; transform: translateY(110%); animation-name: c-lid-down; }
-.c-hair { position: absolute; left: 16%; top: 9.5%; width: 68%; height: 45%; border-radius: 50%; background: var(--black); }
-.c-full .is-body { clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 34.2% 0, 66% 0, 65.6% 14%, 61% 20%, 55% 23.7%, 51% 26%, 49% 23.9%, 41% 21.4%, 34.8% 18%, 34.2% 0, 0 0); }
-.c-full .is-bubble { clip-path: polygon(34.2% 0, 66% 0, 65.6% 14%, 61% 20%, 55% 23.7%, 51% 26%, 49% 23.9%, 41% 21.4%, 34.8% 18%); transform-origin: 51% 26%; animation: c-pop .26s .58s var(--bounce) backwards; }
-.c-full .is-bubble { animation-delay: .86s; }
-.c-full .c-cards > div { animation: c-in-left .2s var(--t0) cubic-bezier(.6, 0, 1, .6) backwards; }
-.c-full .c-cards > .is-pair { animation-name: c-in-right; }
-.c-full .c-cards > .is-pair:nth-child(4) { margin-left: calc(var(--card) * .16); }
-.c-full .c-shake { --jolt: 1.3; animation: jolt .2s .72s, jolt .24s 1.25s; }
-@keyframes c-push { from { scale: 1; } to { scale: 1.06; } }
-@keyframes c-lid { 0% { transform: none; } 18% { transform: translateY(-5.5vh); } 80% { transform: translateY(-6.4vh); animation-timing-function: cubic-bezier(.6, 0, 1, .7); } }
-@keyframes c-lid-down { 0% { transform: none; } 18% { transform: translateY(5.5vh); } 80% { transform: translateY(6.4vh); animation-timing-function: cubic-bezier(.6, 0, 1, .7); } }
-@keyframes c-bar-in { from { translate: 0 -112vh; } }
-@keyframes c-bar-up { from { translate: 0 112vh; } }
-
-/* ── каре, телекинез: парит в кольцах силы, вверх летят камни, карты поднимаются сами ── */
-.c-quads-esper { --bg: #0a5f47; --card: min(20vh, 9vw); --t0: .5s; --step: .22s; --word: 1.45s; }
-.c-quads-esper .c-box { left: 13vw; height: 99vh; animation: c-in-bottom .9s .1s var(--ease) backwards, c-breathe 1.3s 1s ease-in-out infinite alternate; }
-.c-rings { position: absolute; left: 50%; top: 50%; }
-.c-rings i { position: absolute; width: 92vh; height: 92vh; margin: -46vh; border: 1.1vh solid #7df2c1; border-radius: 50%; opacity: 0; animation: c-ring 1.8s .5s ease-out infinite; }
-.c-rings i:nth-child(2) { animation-delay: 1.1s; }
-.c-rings i:nth-child(3) { animation-delay: 1.7s; }
-.c-rocks i { position: absolute; top: 104%; width: calc(3.4vmin * var(--s)); height: calc(3.4vmin * var(--s)); background: #04281e; animation: c-rise var(--drop) var(--late) linear infinite; }
-.c-quads-esper .c-cards > div { animation: c-in-bottom .7s calc(var(--t0) + var(--i) * var(--step)) var(--ease) backwards, c-bob 1.1s calc(var(--i) * -.55s) ease-in-out infinite alternate; }
-.c-quads-esper .c-shake { --jolt: .5; animation: jolt .2s .9s, jolt .2s 1.5s; }
+/* ── каре, телекинез. Это Торнадо Террора: поднимает всё вокруг одной мыслью и закручивает вихрем. Сцена нарастает без пауз: карты проплывают
+   мимо фигуры и садятся каждые --step, и с каждой разгорается огонь, свет на фигуре и своя полоса вихря. Четвёртая карта и есть удар, поэтому
+   --word = --t0 + 3 * --step + --fly. Если меняешь что-то одно, пересчитай и проценты в c-esper-lit, c-stoke, c-warmth: карты садятся на 49, 66 и 83 %.
+   Вихрь объёмный: фигура стоит внутри, камни и полосы проходят и за ней, и перед ней. Поэтому на .c-box нельзя ставить opacity и filter.
+   Слово вылетает вместе с четвёртой картой (--rise), к её посадке уже стоит на месте и вспыхивает на ударе.
+   Буквы она тоже держит мыслью: каждая взлетает из-за спины, парит сама по себе, а слово огибает фигуру дугой, как полосы вихря. Низ картинки обрезан: он за экраном, а ноги уходят в тень прямо в файле.
+   Пламя: два бегущих вверх шума умножаются, а contrast режет их на языки ── */
+.c-quads-esper { --bg: var(--black); --fg: #effff8; --jade: #37e6a2; --card: min(19vh, 9.4vw); --t0: .08s; --step: .2s; --fly: .5s; --word: 1.18s; --rise: calc(var(--word) - .31s); --pic: max(103vh, min(119vh, 66vw)); --head: 50.5vw; --size: min(18.5vw, 38vh); --floor: 3.6vh; --gap: 29vh; }
+.c-quads-esper .c-shake { isolation: isolate; perspective: 190vh; perspective-origin: var(--head) 46vh; transform-origin: var(--head) 34vh; animation: c-slam-shake .5s var(--word), c-will var(--ms) both; }
+.c-quads-esper .c-back { z-index: -3; }
+.c-quads-esper .c-box { left: calc(var(--head) - var(--pic) * .4445); bottom: auto; top: 2.5vh; height: var(--pic); transform-origin: 60% 40%; transform-style: preserve-3d; animation: c-ascend var(--word) cubic-bezier(.3, .3, .3, 1) backwards, c-levitate 1.5s calc(var(--word) + .35s) ease-in-out infinite alternate; }
+.c-halo { position: absolute; left: -12.12%; top: -8.05%; width: 124.24%; height: 116.1%; background: url('./art/combo/esper-glow.webp') 0 0 / 100% 100%; animation: c-halo-on .5s var(--word) backwards, c-halo-beat .7s calc(var(--word) + .5s) ease-in-out infinite alternate; }
+.c-quads-esper .c-art { animation: c-esper-lit var(--word) backwards; }
+.c-quads-esper .is-full { animation: c-reveal .4s var(--word) backwards; }
+.c-rift { position: absolute; z-index: -2; left: 50%; bottom: -34vh; width: 210vh; height: 150vh; margin-left: -105vh; background: radial-gradient(closest-side, rgb(46 236 160 / .46), rgb(12 150 100 / .25) 42%, rgb(4 70 48 / .1) 72%, transparent); opacity: .8; transform-origin: 50% 77%; animation: c-rift-hit 1.1s var(--word) ease-out backwards, c-warmth var(--word); }
+.c-blaze { position: absolute; z-index: -2; left: var(--head); bottom: -6vh; width: 168vh; height: 126vh; margin-left: -84vh; isolation: isolate; opacity: .9; transform-origin: 50% 95.3%; animation: c-erupt .9s var(--word) cubic-bezier(.12, .75, .25, 1) backwards, c-stoke var(--word); }
+.c-blaze > div { position: absolute; inset: 0; overflow: hidden; isolation: isolate; filter: brightness(2.3) contrast(2.3); }
+/* чёрная рамка прячет кромку: её полупрозрачные пиксели contrast превращает в тонкую светлую линию */
+.c-blaze::before { content: ''; position: absolute; z-index: 1; inset: -1vh; border: 4vh solid #000; }
+.c-blaze::after { content: ''; position: absolute; inset: 0; mix-blend-mode: multiply; background: linear-gradient(#04402b, #087049 38%, #1fd08d 58%, #45eaac 76%, #9dffd9); }
+.c-blaze i { position: absolute; inset: 0 0 -140vh; }
+.c-blaze i:nth-child(1) { background: url('./art/combo/flame-a.webp') 0 0 / 70vh 70vh; animation: c-flow-a 1.5s linear infinite; }
+.c-blaze i:nth-child(2) { mix-blend-mode: multiply; background: url('./art/combo/flame-b.webp') 20vh 0 / 54vh 92vh; animation: c-flow-b 1.15s linear infinite; }
+.c-blaze i:nth-child(3) { inset: 0; mix-blend-mode: multiply; background: radial-gradient(ellipse 47% 98% at 50% 96%, #fff 34%, #a8a8a8 60%, #4a4a4a 80%, #000 97%); }
+.c-surge { position: absolute; z-index: -2; left: 50%; top: 82vh; width: 130vh; height: 130vh; margin: -65vh; border: 1.6vh solid #6dffc4; border-radius: 50%; box-shadow: 0 0 6vh 1vh rgb(40 240 160 / .6), inset 0 0 6vh 1vh rgb(40 240 160 / .6); opacity: 0; scale: 1 .2; clip-path: inset(-20vh -20vh 50%); animation: c-surge .8s var(--word) cubic-bezier(.1, .7, .4, 1); }
+.c-surge.is-front { z-index: 1; clip-path: inset(50% -20vh -20vh); }
+.c-rubble { position: absolute; z-index: -2; inset: 0; }
+.c-rubble i { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); animation: c-heave .9s var(--late) cubic-bezier(.2, .62, .25, 1) backwards, c-fling .9s var(--word) cubic-bezier(.1, .8, .25, 1) backwards, c-tumble var(--ms) linear; }
+.c-rubble i::after, .c-twist i::after { content: ''; position: absolute; inset: 0; background: url('./art/combo/stones.webp') calc(var(--kx) * 100% / 3) calc(var(--ky) * 100%) / 400% 200%; }
+/* вихрь: ось проходит через фигуру, плоскость чуть наклонена к зрителю */
+.c-twist, .c-gale { position: absolute; inset: 0; transform-style: preserve-3d; }
+.c-twist i { --tilt: -12deg; --w: calc(var(--s) * var(--bulk, 1)); --reach: calc(var(--r) * var(--tight, 1)); position: absolute; left: 56%; width: var(--w); height: var(--w); margin: calc(var(--w) / -2); transform: rotateX(var(--tilt)) rotateY(var(--to)) translateX(var(--reach)) rotateY(calc(var(--to) * -1)) rotateX(calc(var(--tilt) * -1)) rotateZ(var(--turn)); animation: c-heave .9s var(--late) cubic-bezier(.2, .62, .25, 1) backwards, c-twist calc(var(--ms) - var(--word)) var(--word) cubic-bezier(.16, .42, .5, .82) backwards; }
+/* полосы вихря: по одной на карту, --on — когда она садится */
+.c-gale i { --w: 84vh; --y: 74%; --from: 250deg; --on: calc(var(--t0) + var(--fly)); position: absolute; left: 56%; top: var(--y); width: var(--w); height: var(--w); margin: calc(var(--w) / -2); border-radius: 50%; background: conic-gradient(transparent 4%, rgb(170 255 222 / .95) 30%, transparent 31% 52%, rgb(60 240 165 / .8) 82%, transparent 83%); mask-image: radial-gradient(closest-side, transparent 97%, #000 98% 99.3%, transparent); transform: rotateX(78deg) rotateZ(calc(var(--from) - 1100deg)); animation: cut-dim .12s var(--on) backwards, c-gale calc(var(--ms) - var(--on)) var(--on) cubic-bezier(.2, .35, .5, .85) backwards; }
+.c-gale i:nth-child(2) { --w: 110vh; --y: 62%; --from: 0deg; --on: calc(var(--t0) + var(--fly) + var(--step)); }
+.c-gale i:nth-child(3) { --w: 146vh; --y: 50%; --from: 130deg; --on: calc(var(--t0) + var(--fly) + var(--step) * 2); }
+.c-gale i:nth-child(4) { --w: 176vh; --y: 40%; --from: 50deg; --on: var(--word); }
+.c-motes { position: absolute; z-index: -1; inset: 0; animation: cut-dim .3s var(--word) backwards; }
+.c-motes i { position: absolute; top: 103%; width: calc(.55vmin * var(--s)); height: calc(1.3vmin * var(--s)); border-radius: 50%; background: #a8ffdc; box-shadow: 0 0 1.4vmin .3vmin rgb(40 240 160 / .7); animation: c-rise var(--drop) var(--late) linear infinite; }
+.c-quads-esper .c-text { z-index: auto; inset: 0; width: auto; display: block; }
+.c-quads-esper strong { position: absolute; z-index: -1; left: var(--head); top: 8vh; display: flex; margin-left: -.14em; filter: brightness(1) drop-shadow(0 .6vh 1.6vh rgb(0 0 0 / .85)); perspective: 2.8em; perspective-origin: 50% 70%; font-size: var(--size); line-height: .74; letter-spacing: 0; transform: none; translate: -50% 0; animation: cut-dim .1s var(--rise) backwards, c-esper-word .5s var(--word) backwards; }
+.c-quads-esper strong b { --turn: 30deg; --near: .26em; --from: 1.5em; --spin: -24deg; --rest: 8%; padding: .03em .012em; color: transparent; background: linear-gradient(rgb(0 46 30 / 0) 42%, rgb(0 46 30 / .7)), linear-gradient(105deg, #0a7c54, #24b982 12%, #c4ffe7 19%, #1fb17c 27%, #0b7f57 42%, #34cf97 53%, #d6fff0 57%, #1aa674 63%, #0c8259 76%, #35d09a 90%, #0a7c54) var(--rest) 0 / 320% 100%; background-clip: text; transform: translateZ(var(--near)) rotateY(var(--turn)); animation: c-uplift .42s calc(var(--rise) + var(--after, 0s)) cubic-bezier(.2, .7, .25, 1) backwards, c-foil 1.5s var(--word) cubic-bezier(.3, 0, .2, 1) backwards, c-afloat 1.3s calc(var(--word) + .6s + var(--after, 0s)) ease-in-out infinite alternate; }
+.c-quads-esper strong b:nth-child(2) { --turn: 14deg; --near: .06em; --from: .5em; --spin: 16deg; --rest: 34%; --after: .03s; margin-right: var(--gap); }
+.c-quads-esper strong b:nth-child(3) { --turn: -14deg; --near: .06em; --from: -.5em; --spin: -16deg; --rest: 58%; --after: .05s; }
+.c-quads-esper strong b:nth-child(4) { --turn: -30deg; --near: .26em; --from: -1.5em; --spin: 24deg; --rest: 82%; --after: .02s; }
+.c-quads-esper .c-cards { position: absolute; left: 4.6vw; right: 4.6vw; top: 54vh; gap: .9vw; justify-content: flex-start; perspective: 120vh; }
+.c-quads-esper .c-cards > div { --lean: 16deg; --sweep: 1; rotate: -4deg; animation: c-summon var(--fly) calc(var(--t0) + var(--i) * var(--step)) backwards, c-hang-free 1.15s calc(var(--word) + .2s + var(--i) * .21s) ease-in-out infinite alternate; }
+.c-quads-esper .c-cards > div:nth-child(2) { translate: 0 3.4vh; rotate: 2deg; }
+.c-quads-esper .c-cards > div:nth-child(3) { --lean: -16deg; --sweep: -1; margin-left: auto; translate: 0 3.4vh; rotate: -2deg; }
+.c-quads-esper .c-cards > div:nth-child(4) { --lean: -16deg; --sweep: -1; rotate: 4deg; }
+.c-quads-esper .card { transform: rotateY(var(--lean)); box-shadow: 0 0 0 max(2px, calc(var(--card) * .018)) var(--jade), 0 0 4vh rgb(40 240 160 / .5), 0 1.6vh 3vh rgb(0 0 0 / .7); }
+.c-quads-esper .c-who { position: absolute; z-index: 2; left: 50%; bottom: var(--floor); translate: -50% 0; animation: cut-dim .4s calc(var(--word) + .35s) backwards; filter: drop-shadow(0 0 .3em #000) drop-shadow(0 0 .5em #000); }
+.c-quads-esper .c-who > div { box-shadow: 0 0 0 3px var(--jade); }
+@keyframes c-will { from { scale: 1; animation-timing-function: cubic-bezier(.4, 0, .7, 1); } 31% { scale: 1.08; animation-timing-function: cubic-bezier(.1, .8, .3, 1); } 42% { scale: 1; } to { scale: 1.035; } }
+@keyframes c-ascend { from { transform: translateY(9vh); } }
+@keyframes c-levitate { to { transform: translateY(-.9vh); } }
+/* яркость, а не прозрачность: иначе сквозь фигуру виден огонь */
+@keyframes c-esper-lit { from, 8% { filter: brightness(0); } 44% { filter: brightness(.38); } 53% { filter: brightness(.78); } 62% { filter: brightness(.64); } 70% { filter: brightness(1.05); } 79% { filter: brightness(.9); } 87%, to { filter: brightness(1.35); } }
+@keyframes c-reveal { from { opacity: 0; filter: brightness(1.7); } 12% { opacity: 1; } }
+@keyframes c-warmth { from, 8% { opacity: 0; transform: scale(.6, .3); } 44% { opacity: .3; } 53% { opacity: .6; } 62% { opacity: .45; } 70% { opacity: .78; } 79% { opacity: .62; } 87% { opacity: .9; } to { opacity: .8; transform: scale(.95, .7); } }
+@keyframes c-rift-hit { from { opacity: .8; transform: scale(.95, .7); } 8% { opacity: 1; } 20% { opacity: 1; transform: scale(1.5); } }
+@keyframes c-stoke { from, 8% { opacity: 0; transform: scale(.5, .3); } 44% { opacity: .42; transform: scale(.58, .4); } 53% { opacity: .75; transform: scale(.7, .58); } 62% { opacity: .62; transform: scale(.68, .53); } 70% { opacity: .85; transform: scale(.8, .72); } 79% { opacity: .74; transform: scale(.78, .67); } 87% { opacity: .92; transform: scale(.9, .86); } to { opacity: .85; transform: scale(.88, .8); } }
+@keyframes c-erupt { from { opacity: .85; transform: scale(.88, .8); } 9% { opacity: 1; } 30% { opacity: 1; transform: scale(1.24, 1.3); animation-timing-function: ease-in-out; } }
+@keyframes c-halo-on { from { opacity: 0; transform: scale(1.1); } 30% { opacity: .9; } }
+@keyframes c-halo-beat { to { opacity: .62; } }
+@keyframes c-flow-a { to { transform: translateY(-70vh); } }
+@keyframes c-flow-b { to { transform: translateY(-92vh); } }
+@keyframes c-surge { from { opacity: 1; transform: scale(.15); } 55% { opacity: .8; } to { opacity: 0; transform: scale(2.3); } }
+@keyframes c-heave { from { translate: 0 112vh; } }
+@keyframes c-fling { from { transform: translate(calc(var(--x) * -1), calc(var(--y) * -1)) scale(.82); } }
+@keyframes c-tumble { from { rotate: calc(var(--turn) * -1); } to { rotate: var(--turn); } }
+@keyframes c-twist { from { transform: rotateX(var(--tilt)) rotateY(var(--from)) translateX(var(--reach)) rotateY(calc(var(--from) * -1)) rotateX(calc(var(--tilt) * -1)) rotateZ(0deg); } }
+@keyframes c-gale { from { transform: rotateX(78deg) rotateZ(var(--from)); } }
+@keyframes c-esper-word { from { filter: brightness(.72) drop-shadow(0 .6vh 1.6vh rgb(0 0 0 / .85)); } 16% { filter: brightness(1.45) drop-shadow(0 .6vh 1.6vh rgb(0 0 0 / .85)); } }
+@keyframes c-uplift { from { transform: translate3d(var(--from), .9em, -.4em) rotate(var(--spin)) scale(.7); } }
+@keyframes c-afloat { to { translate: 0 -.035em; rotate: calc(var(--spin) * .07); } }
+@keyframes c-hang-free { to { transform: translateY(-1.1vh); } }
+/* карта выходит с другой стороны, проплывает перед фигурой по дуге и садится на место */
+@keyframes c-summon { from { transform: translate(calc(var(--sweep) * 66vw), 62vh) scale(1.5) rotateY(calc(var(--sweep) * 360deg)); animation-timing-function: cubic-bezier(.3, .4, .7, .8); } 50% { transform: translate(calc(var(--sweep) * 28vw), 22vh) scale(1.35) rotateY(calc(var(--sweep) * 140deg)); animation-timing-function: cubic-bezier(.3, .5, .5, 1); } }
+.room.is-choosing .c-quads-esper { --floor: 84px; }
+/* вертикальный экран: слово целиком над головой, карты в ряд внизу */
+@media (orientation: portrait) {
+  .combo.c-quads-esper { --pic: min(90vh, 200vw); --head: 50vw; --size: min(27.5vw, 18.5vh); --gap: 0px; --card: min(13vh, 21vw); --floor: 4vh; }
+  .combo.c-quads-esper .c-box { left: calc(var(--head) - var(--pic) * .4445); top: 14.5vh; bottom: auto; translate: none; height: var(--pic); }
+  .combo.c-quads-esper .c-text { inset: 0; width: auto; height: auto; display: block; }
+  .combo.c-quads-esper strong { left: 50%; right: auto; margin: 0; top: 5vh; font-size: var(--size); perspective: 5em; }
+  .c-quads-esper .c-cards { left: 0; right: 0; top: auto; bottom: calc(var(--floor) + 12vh); justify-content: center; gap: 2vw; }
+  .c-quads-esper .c-cards > div:nth-child(3) { margin-left: 0; }
+  .c-rubble i { width: calc(var(--s) * .7); height: calc(var(--s) * .7); margin: calc(var(--s) * -.35); }
+  .c-twist { --tight: .42; --bulk: .62; }
+  .c-gale { scale: .6; }
+  .room.is-choosing .c-quads-esper { --floor: 176px; }
+}
+/* общие с другими сценами */
 @keyframes c-breathe { to { transform: scale(1.018); } }
 @keyframes c-ring { from { opacity: 1; transform: scale(.2); } to { opacity: 0; transform: scale(1.7); } }
 
-/* ── каре, четверо: двое стоят, двое висят вниз головой, левая и правая пары — отражения друг друга. По одному человеку на карту ── */
-.c-quads-four { --cut: 50vh; --bg: linear-gradient(#4a31a8 calc(40px + var(--cut)), #8f79ea 0); --h: min(100vh, calc(56vw / 1.27)); --card: min(20vh, 9.4vw); --t0: .3s; --step: .25s; --word: 1.4s; }
-.c-duo { left: 1.5vw; top: 0; bottom: 0; height: auto; width: calc(var(--h) * 1.27); aspect-ratio: auto; }
-.c-duo .c-art { inset: auto; left: 0; width: auto; height: var(--h); }
-.c-duo .is-twin { left: auto; right: 0; scale: -1 1; }
-.c-duo .is-up { bottom: 0; clip-path: polygon(0 0, 46% 0, 46% 26%, 57% 30%, 57% 100%, 0 100%); animation: c-in-bottom .26s .26s cubic-bezier(.2, .8, .4, 1) backwards, c-float 1.5s ease-in-out infinite alternate; }
-.c-duo .is-down { top: 0; clip-path: polygon(46% 0, 100% 0, 100% 100%, 57% 100%, 57% 30%, 46% 26%); animation: c-drop .5s .5s cubic-bezier(.3, 0, .5, 1) backwards, c-float 1.5s ease-in-out infinite alternate-reverse; }
-.c-duo .is-down.is-twin { animation-delay: .75s, 0s; }
-.c-duo .is-up.is-twin { animation-delay: 1.02s, 0s; }
-.combo.c-quads-four .c-box { bottom: 0; }
-.c-quads-four .c-shake { --jolt: .9; animation: jolt .16s .46s, jolt .16s .71s, jolt .16s .96s, jolt .16s 1.21s, jolt .22s 1.5s; }
-@keyframes c-drop { from { transform: translateY(-110vh); } 50% { transform: translateY(0); } 66% { transform: translateY(-3.5vh); } }
-@keyframes c-float { from { translate: 0 0; } to { translate: 0 -1vh; } }
+/* ── каре, диван: чёрный зал, четыре прожектора загораются по одному, под каждый ложится карта. Последний светит на неё,
+   и за спиной встаёт золотое слово во весь экран, как на обложке. Низ картинки обрезан: он за экраном и уходит в тень ── */
+.c-quads-lounge { --bg: var(--black); --gold: #e3b657; --card: min(19vh, 9.4vw); --t0: .5s; --step: .45s; --word: 2.42s; --pic: min(70vh, 51vw); }
+.c-quads-lounge .c-shake { isolation: isolate; animation: jolt .26s calc(var(--word) + .12s); }
+.c-quads-lounge .c-back { z-index: -3; }
+.c-gilt { position: absolute; z-index: -2; inset: 2.6vh; border: .28vh solid var(--gold); outline: .14vh solid var(--gold); outline-offset: -1.3vh; opacity: .55; animation: c-gilt 1.1s calc(var(--word) - .22s) cubic-bezier(.6, 0, .2, 1) backwards; }
+.c-fan { position: absolute; z-index: -2; left: 50%; bottom: 30vh; width: 190vh; height: 95vh; margin-left: -95vh; fill: none; stroke: var(--gold); stroke-width: 2.4; opacity: .42; transform-origin: 50% 100%; animation: c-fan-open 1.3s calc(var(--word) - .1s) var(--ease) backwards; }
+.c-lamps { position: absolute; z-index: -2; inset: 0; }
+.c-lamps i { --aim: 12deg; position: absolute; left: 8vw; top: -14vh; width: 70vh; height: 125vh; margin-left: -35vh; background: conic-gradient(from 168deg at 50% 0, transparent, rgb(255 226 170 / .34) 7deg 17deg, transparent 24deg); mask-image: linear-gradient(#000 10%, rgb(0 0 0 / .35) 60%, transparent 96%); transform-origin: 50% 0; rotate: var(--aim); animation: c-lamp .4s var(--t0) backwards, c-search 2.2s calc(var(--word) + .08s) ease-in-out infinite alternate; }
+.c-lamps i:nth-child(1) { --aim: -9deg; }
+.c-lamps i:nth-child(2) { --aim: -4deg; left: 30vw; animation-delay: calc(var(--t0) + var(--step)), calc(var(--word) + .08s); }
+.c-lamps i:nth-child(3) { --aim: 9deg; left: 92vw; animation-delay: calc(var(--t0) + var(--step) * 2), calc(var(--word) + .08s); }
+.c-lamps i:nth-child(4) { --aim: 0deg; left: 52vw; animation-delay: calc(var(--t0) + var(--step) * 3), calc(var(--word) + .08s); }
+.c-quads-lounge .c-box { left: 50%; bottom: -5vh; height: var(--pic); translate: -50% 0; transform-origin: 54% 20%; animation: c-approach var(--ms) ease-out backwards; }
+.c-quads-lounge .c-box::after { content: ''; position: absolute; inset: 50% -1% -4%; background: linear-gradient(transparent 4%, rgb(0 0 0 / .7) 80%); }
+.is-spot { mask-image: radial-gradient(ellipse 19% 46% at 9% 72%, #000 40%, transparent); animation: c-lamp .4s var(--t0) backwards; }
+.is-spot:nth-child(2) { mask-image: radial-gradient(ellipse 15% 30% at 26% 33%, #000 40%, transparent); animation-delay: calc(var(--t0) + var(--step)); }
+.is-spot:nth-child(3) { mask-image: radial-gradient(ellipse 27% 60% at 87% 60%, #000 40%, transparent); animation-delay: calc(var(--t0) + var(--step) * 2); }
+.is-spot:nth-child(4) { mask-image: radial-gradient(ellipse 12% 24% at 53.5% 11%, #000 45%, transparent); animation-delay: calc(var(--t0) + var(--step) * 3); }
+.c-quads-lounge .is-full { animation: cut-dim .4s calc(var(--word) - .1s) backwards; }
+.c-glint { position: absolute; left: 4.4%; top: 58%; width: 15vh; height: 15vh; margin: -7.5vh; background: radial-gradient(ellipse 50% 3% at 50% 50%, #fff6d8, transparent), radial-gradient(ellipse 3% 50% at 50% 50%, #fff6d8, transparent); transform: scale(0); animation: c-glint 1.5s calc(var(--word) + .23s) ease-in-out infinite; }
+.c-glint.is-b { left: 95%; top: 59%; animation-delay: calc(var(--word) + .73s); }
+.c-haze i { position: absolute; left: -12vw; bottom: -20vh; width: 84vw; height: 52vh; background: radial-gradient(closest-side, rgb(232 210 180 / .12), transparent); animation: c-haze 4s ease-in-out infinite alternate; }
+.c-haze i + i { left: 34vw; bottom: -26vh; animation-direction: alternate-reverse; }
+.c-quads-lounge .c-text { z-index: auto; inset: 0; width: auto; display: block; }
+.c-quads-lounge strong { position: absolute; z-index: -1; left: 0; right: 0; top: 7vh; font-size: min(29vw, 53vh); line-height: .74; letter-spacing: -.03em; transform: none; animation: c-crown .5s var(--word) var(--ease) backwards; }
+.c-quads-lounge strong b { padding-block: .06em; color: transparent; background: linear-gradient(105deg, #7c531b, #f3d88f 16%, #b98532 32%, #fff6d4 47%, #c9983f 60%, #f0d285 78%, #85591d) 0 0 / 220% 100%; background-clip: text; animation: c-foil 1.5s var(--word) cubic-bezier(.3, 0, .2, 1) backwards; }
+.c-quads-lounge .c-cards { position: absolute; left: 4.4vw; right: 4.4vw; top: 50vh; justify-content: flex-start; perspective: 120vh; }
+.c-quads-lounge .c-cards > div { rotate: -3deg; animation: c-dealt .42s calc(var(--t0) + var(--i) * var(--step)) cubic-bezier(.2, .7, .3, 1) backwards; }
+.c-quads-lounge .c-cards > div:nth-child(n + 3) { rotate: 3deg; }
+.c-quads-lounge .c-cards > div:nth-child(3) { margin-left: auto; }
+.c-quads-lounge .card { box-shadow: 0 0 0 max(2px, calc(var(--card) * .02)) var(--gold), 0 1.4vh 3vh rgb(0 0 0 / .8); }
+.c-quads-lounge .c-who { position: absolute; left: 50%; bottom: 5.5vh; translate: -50% 0; animation: cut-dim .4s calc(var(--word) + .3s) backwards; }
+.c-quads-lounge .c-who > div { box-shadow: 0 0 0 3px var(--gold); }
+.c-quads-lounge .c-who { filter: drop-shadow(0 0 .3em #000) drop-shadow(0 0 .5em #000); }
+@keyframes c-lamp { from { opacity: 0; } 12% { opacity: 1; } 26% { opacity: .55; } 42% { opacity: 1; } }
+@keyframes c-haze { from { transform: translateX(-5vw); } to { transform: translateX(7vw); } }
+@keyframes c-search { to { transform: rotate(3deg); } }
+@keyframes c-approach { from { transform: scale(1); } to { transform: scale(1.06); } }
+@keyframes c-gilt { from { clip-path: inset(-1vh 50%); } to { clip-path: inset(-1vh -1vh); } }
+@keyframes c-fan-open { from { opacity: 0; transform: scale(.35); } }
+@keyframes c-crown { from { opacity: 0; transform: scale(1.18); } }
+@keyframes c-foil { from { background-position: 100% 0; } }
+@keyframes c-glint { 0%, 60%, to { transform: scale(0) rotate(0); } 25% { transform: scale(1) rotate(20deg); } }
+@keyframes c-dealt { from { opacity: 0; transform: translateY(9vh) rotateY(-120deg); } 25% { opacity: 1; } }
 
-/* ── стрит-флеш: ухмылка проступает из темноты, сверху падает нимб и загорается ── */
-.c-straight-flush { --bg: #050505; --card: min(18vh, 9vw); --t0: 1.15s; --step: .1s; --word: 1.75s; --gold: #ffcf4d; }
-.c-straight-flush .c-box { left: -1.5vw; height: min(93vh, calc(56vw / var(--ar))); }
-.c-straight-flush .is-body { clip-path: inset(10.3% 0 0); animation: c-emerge 1s .1s steps(7) backwards, c-sketch .42s steps(1) infinite; }
-.c-straight-flush .is-halo { clip-path: inset(0 0 89.7%); transform-origin: 66% 5%; filter: brightness(.96) sepia(1) saturate(5) drop-shadow(0 0 2.4vh var(--gold)); animation: c-halo .75s .85s ease-in backwards, c-swing 1.2s 1.7s ease-in-out infinite alternate; }
-.c-beam { position: absolute; left: 64%; bottom: 0; width: 88%; height: 100vh; translate: -50% 0; background: linear-gradient(rgb(255 207 77 / .75), rgb(255 207 77 / 0) 92%); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); transform-origin: 50% 0; animation: c-beam .5s 1.5s var(--ease) backwards; }
-.c-sparks { position: absolute; left: 62%; top: 12%; color: var(--gold); animation: cut-dim .2s 1.6s backwards; }
-.c-sparks i { position: absolute; width: calc(4vmin * var(--s)); height: calc(4vmin * var(--s)); margin: calc(-2vmin * var(--s)); opacity: 0; animation: c-spark 1.5s var(--late) linear infinite; }
-.c-straight-flush strong { color: var(--gold); }
-.c-straight-flush .c-cards > div { translate: 0 calc(var(--mid) * var(--card) * -.06); }
-.c-straight-flush .c-shake { --jolt: 1.3; animation: jolt .2s 1.5s, jolt .2s 1.9s; }
-@keyframes c-emerge { from { filter: brightness(0); } 40% { filter: brightness(.12); } }
-@keyframes c-sketch { 0% { transform: none; } 33% { transform: translate(.25%, -.2%) rotate(.25deg); } 66% { transform: translate(-.2%, .15%) rotate(-.2deg); } }
-@keyframes c-halo { from { transform: translateY(-60vh) rotate(-30deg); } 62% { transform: none; animation-timing-function: ease-out; } 78% { transform: translateY(-5vh) rotate(7deg); animation-timing-function: ease-in; } }
-@keyframes c-swing { to { transform: rotate(6deg) translateY(-.8vh); } }
-@keyframes c-beam { from { transform: scaleX(0); } }
+/* ── стрит-флеш: в темноте свет стягивается к пальцам, гаснет, два луча режут экран, пауза и удар. Фон всегда чисто чёрный, цвета нет, только белый свет.
+   Всё построено вокруг звезды на кончиках пальцев, её место на экране — --sx, --sy. Лучи наклонены на 16°, карты лежат вдоль луча (тангенс 0.2867).
+   --cut: первый разрез, --break: сам удар. Шар заряжается до 2,3 с толчками, каждый больше прошлого, и на 2,44 с гаснет: доли в c-charge, c-focus, c-lit-hand и c-camera посчитаны от этого. Картинка обрезана справа и снизу, эти края всегда за экраном ── */
+.c-straight-flush { --bg: var(--black); --fg: #fff; --card: min(18vh, 9vw); --cut: 2.64s; --break: 2.9s; --t0: 3.02s; --step: .07s; --word: 3.48s; --pic: min(104vh, 59.2vw); --sx: calc(101.5vw - var(--pic) * .9267); --sy: calc(102vh - var(--pic) * .5433); --reach: 24vw; --line: calc(var(--sy) + var(--reach) * .2867); }
+.c-straight-flush .c-shake { transform-origin: var(--sx) var(--sy); animation: c-rumble 2.1s .3s linear, c-slam-shake .55s var(--break), jolt .24s calc(var(--word) + .08s), c-camera var(--ms) both; }
+.c-straight-flush .c-box { left: auto; right: -1.5vw; bottom: -2vh; height: var(--pic); transform-origin: 34.66% 45.67%; animation: c-stride .7s .05s var(--ease) backwards, c-recoil .6s var(--break), c-breathe 1.1s calc(var(--word) + .12s) ease-in-out infinite alternate; }
+/* футболка чёрная на чёрном: со стороны звезды по краю идёт тонкий свет */
+.c-straight-flush .c-art { mask-image: linear-gradient(transparent, #000 3%); filter: brightness(1) drop-shadow(-.28vh -.16vh .2vh rgb(255 255 255 / .6)); animation: c-unveil .1s var(--break) backwards; }
+.c-straight-flush .is-lit { opacity: 0; filter: none; mask-image: radial-gradient(circle at 34.66% 45.67%, #000 6%, transparent 34%); animation: c-lit-hand 2.5s backwards; }
+.c-focus { position: absolute; left: var(--sx); top: var(--sy); width: 170vmax; height: 170vmax; margin: -85vmax; overflow: visible; fill: #fff; opacity: 0; animation: c-focus 3.2s backwards; }
+.c-slash { position: absolute; left: var(--sx); top: var(--sy); width: 300vmax; height: 10vh; translate: -50% -50%; rotate: -16deg; background: linear-gradient(transparent, rgb(255 255 255 / .22) 41%, #fff 45.5% 54.5%, rgb(255 255 255 / .22) 59%, transparent); animation: c-slash .6s var(--cut) cubic-bezier(.2, .7, .3, 1) backwards; }
+.c-slash.is-b { rotate: 74deg; animation-delay: calc(var(--cut) + .1s); }
+.c-slash::after { content: ''; position: absolute; left: 50%; top: 50%; width: 90vh; height: 3.4vh; margin: -1.7vh -45vh; background: radial-gradient(closest-side, #fff, transparent); opacity: 0; animation: c-run 1.3s calc(var(--break) + .6s) ease-in infinite; }
+.c-slash.is-b::after { animation-delay: calc(var(--break) + 1.1s); }
+.c-shock { position: absolute; left: var(--sx); top: var(--sy); width: 110vh; height: 110vh; margin: -55vh; border: 1.3vh solid rgb(255 255 255 / .6); border-radius: 50%; opacity: 0; animation: c-ring .75s calc(var(--break) + .04s) ease-out; }
+.c-shock.is-b { border: .7vh solid rgb(255 255 255 / .45); animation-duration: 1.1s; animation-delay: calc(var(--break) + .16s); }
+.c-star { position: absolute; left: var(--sx); top: var(--sy); width: 4.4vh; height: 4.4vh; margin: -2.2vh; border-radius: 50%; background: #fff; box-shadow: 0 0 3vh 1.4vh rgb(255 255 255 / .9), 0 0 12vh 4vh rgb(255 255 255 / .32); animation: c-charge var(--break), c-nova .55s var(--break) var(--ease), c-pulse .55s calc(var(--break) + .6s) ease-in-out infinite alternate; }
+.c-star::before, .c-star::after { content: ''; position: absolute; left: 50%; top: 50%; width: 46vh; height: 1.3vh; translate: -50% -50%; rotate: 29deg; background: radial-gradient(closest-side, #fff, transparent); }
+.c-star::after { rotate: 119deg; width: 30vh; }
+.c-sparks svg { display: block; width: 100%; height: 100%; }
+.c-gather, .c-sparks { position: absolute; left: var(--sx); top: var(--sy); color: #fff; }
+.c-gather i, .c-sparks i { position: absolute; width: calc(4vmin * var(--s)); height: calc(4vmin * var(--s)); margin: calc(-2vmin * var(--s)); opacity: 0; }
+.c-gather svg { display: block; width: 100%; height: 100%; }
+.c-gather i { animation: c-gather .55s calc(.25s - var(--late) * .3) cubic-bezier(.5, 0, .9, .6) 3 backwards; }
+.c-sparks { animation: cut-dim .1s calc(var(--break) + .08s) backwards; }
+.c-sparks i { animation: c-spark 1.4s var(--late) linear infinite; }
+.c-straight-flush .c-text { inset: 0 auto 0 calc(var(--sx) - var(--reach) - 18.6vw); width: 37.2vw; display: block; }
+.c-straight-flush strong { font-size: min(9.6vw, 23vh); position: absolute; left: 0; bottom: calc(100vh - var(--line) + var(--card) * .98); text-align: left; text-shadow: 0 0 .4em rgb(255 255 255 / .3); }
+.c-straight-flush .c-cards { position: absolute; left: 0; right: 0; top: calc(var(--line) - var(--card) / 2); }
+.c-straight-flush .c-cards > div { --far: calc(var(--reach) - var(--mid) * var(--card) * .79); translate: 0 calc(var(--mid) * var(--card) * -.2267); rotate: -5deg; animation: c-thrown .34s calc(var(--t0) + var(--i) * var(--step)) cubic-bezier(.15, .7, .3, 1) backwards; }
+.c-straight-flush .c-who { position: absolute; right: 0; top: calc(var(--line) + var(--card) * .72); }
+@keyframes c-camera { from { scale: 1; } 37.538% { scale: 1.13; } 40.615% { scale: 1.15; } 44.615% { scale: 1.15; animation-timing-function: cubic-bezier(.1, .8, .3, 1); } 50% { scale: 1; } to { scale: 1.045; } }
+@keyframes c-rumble { 4.167% { transform: translate(-.065vmin, -.055vmin); } 8.333% { transform: translate(.079vmin, -.069vmin); } 12.5% { transform: translate(-.088vmin, .078vmin); } 16.667% { transform: translate(.068vmin, .069vmin); } 20.833% { transform: translate(-.129vmin, -.09vmin); } 25% { transform: translate(.147vmin, -.07vmin); } 29.167% { transform: translate(-.137vmin, .089vmin); } 33.333% { transform: translate(.162vmin, .129vmin); } 37.5% { transform: translate(-.134vmin, -.112vmin); } 41.667% { transform: translate(.179vmin, -.199vmin); } 45.833% { transform: translate(-.258vmin, .135vmin); } 50% { transform: translate(.291vmin, .147vmin); } 54.167% { transform: translate(-.295vmin, -.161vmin); } 58.333% { transform: translate(.225vmin, -.293vmin); } 62.5% { transform: translate(-.283vmin, .208vmin); } 66.667% { transform: translate(.458vmin, .35vmin); } 70.833% { transform: translate(-.352vmin, -.398vmin); } 75% { transform: translate(.438vmin, -.368vmin); } 79.167% { transform: translate(-.39vmin, .459vmin); } 83.333% { transform: translate(.547vmin, .5vmin); } 87.5% { transform: translate(-.643vmin, -.354vmin); } 91.667% { transform: translate(.528vmin, -.339vmin); } 95.833% { transform: translate(-.494vmin, .33vmin); } }
+@keyframes c-stride { from { transform: translateX(75%); } }
+@keyframes c-recoil { from { transform: none; } 9% { transform: scale(1.09) translateX(2%); animation-timing-function: cubic-bezier(.2, .6, .3, 1); } }
+@keyframes c-unveil { from { filter: brightness(0) drop-shadow(-.28vh -.16vh .2vh rgb(255 255 255 / .2)); } }
+@keyframes c-lit-hand { 0%, 10% { opacity: 0; } 36% { opacity: .42; } 43.2% { opacity: .32; } 57.6% { opacity: .68; } 64.8% { opacity: .55; } 90.4% { opacity: 1; } 97.6%, to { opacity: 0; } }
+@keyframes c-focus { 0%, 7.812% { opacity: 0; transform: scale(1.5); } 37.5% { opacity: .22; transform: scale(1.2) rotate(10deg); } 70.625% { opacity: .55; transform: scale(.9) rotate(24deg); } 76.25%, 90% { opacity: 0; transform: none; } 90.625%, 93.75% { opacity: 1; transform: scale(.8); } to { opacity: 0; transform: scale(1.1); } }
+@keyframes c-slash { from { clip-path: inset(0 100% 0 0); transform: scaleY(.6); animation-timing-function: linear; } 14% { clip-path: inset(0); } 40% { transform: scaleY(.6); } 46% { transform: scaleY(4.2); } }
+@keyframes c-run { from { opacity: 0; transform: none; } 15% { opacity: 1; } to { opacity: 0; transform: translateX(-95vmax); } }
+@keyframes c-charge { 0%, 5.172% { transform: scale(0); } 14.483% { transform: scale(0.5); } 20% { transform: scale(0.38); } 31.034% { transform: scale(0.88); } 37.241% { transform: scale(0.7); } 49.655% { transform: scale(1.35); } 55.862% { transform: scale(1.12); } 68.966% { transform: scale(2); } 72.414% { transform: scale(1.85); } 78.621% { transform: scale(2.5); animation-timing-function: cubic-bezier(.6, 0, 1, .6); } 84.138%, 91.034% { transform: scale(0.08); } 92.759%, to { transform: scale(0.4); } }
+@keyframes c-nova { from { transform: scale(7); } }
+@keyframes c-pulse { to { transform: scale(1.22); } }
+@keyframes c-gather { from { opacity: 0; transform: translate(calc(var(--x) * 52vmax), calc(var(--y) * 52vmax)) rotate(var(--turn)) scale(1.5); } 30% { opacity: 1; } to { opacity: 1; transform: scale(.1); } }
 @keyframes c-spark { from { opacity: 0; transform: scale(.3); } 20% { opacity: 1; } to { opacity: 0; transform: translate(calc(var(--x) * 60vmax), calc(var(--y) * 60vmax)) rotate(var(--turn)) scale(1.5); } }
+@keyframes c-thrown { from { opacity: 0; transform: translate(var(--far), calc(var(--far) * -.2867)) scale(.15) rotate(60deg); } 20% { opacity: 1; } }
 
-/* ── роял-флеш: колесо щёлкает на каждую карту, от него идёт кольцо, чудовище с каждым щелчком вырастает из-под земли.
-   Перед последним всё гаснет, потом экран белеет, и оно бросается вперёд. Низ картинки всегда за краем экрана ── */
-.c-royal { --bg: #08080a; --fg: var(--black); --card: min(19vh, 9vw); --t0: .55s; --step: .32s; --word: 2.42s; --hub: 26vw 48%; }
-.c-paper { position: absolute; inset: -40px; background: #f3efe6; clip-path: circle(150% at var(--hub)); animation: c-paper .38s 2.24s cubic-bezier(.6, 0, .3, 1) backwards; }
-.c-royal .c-box { left: -.5vw; bottom: -3vh; height: min(99vh, calc(64vw / var(--ar))); transform-origin: 42% 100%; }
-.c-royal .c-box:not(.c-hub) { mask-image: linear-gradient(transparent, #000 9%); animation: c-adapt 2.5s .4s backwards, c-loom var(--ms) 2.9s ease-out; }
-.c-wheel { position: absolute; left: 42%; top: 29%; width: 124vh; height: 124vh; margin: -62vh; fill: none; stroke: #c9962b; stroke-width: 24; transform: rotate(225deg); animation: c-wheel 1.85s .4s backwards, c-spin 7s 2.3s linear infinite; }
-.c-wheel .is-knob { fill: #c9962b; stroke: none; }
-.c-ticks i { position: absolute; left: 42%; top: 29%; width: 90vh; height: 90vh; margin: -45vh; border: 1.6vh solid #ffd777; border-radius: 50%; opacity: 0; animation: c-ring .7s calc(.7s + var(--i) * .32s) ease-out backwards; }
-.c-needles { position: absolute; inset: -60px; width: calc(100% + 120px); height: calc(100% + 120px); fill: var(--black); mask-image: radial-gradient(ellipse 60% 62% at 42% 50%, transparent 62%, #000 100%); animation: cut-dim .12s 2.34s backwards, c-turn 2.4s 2.34s steps(20) backwards; }
-.c-embers { position: absolute; inset: 0; }
-.c-embers i { position: absolute; top: 103%; width: calc(1.7vmin * var(--s)); height: calc(1.7vmin * var(--s)); background: #e0a22e; clip-path: polygon(50% 0, 100% 45%, 60% 100%, 0 60%); animation: c-rise var(--drop) var(--late) linear infinite; }
-.c-royal .c-art { filter: contrast(1.25); animation: c-wake 2.1s .4s backwards; }
-.c-royal .c-cards { gap: calc(var(--card) * .05); }
-.c-royal .c-cards > div { translate: 0 calc(var(--mid) * var(--mid) * 4%); rotate: calc(var(--mid) * 7deg); }
-.c-royal .c-shake { animation: jolt .14s .73s, jolt .14s 1.05s, jolt .14s 1.37s, jolt .14s 1.69s, jolt .14s 2.01s, c-slam-shake .5s 2.46s; }
-@keyframes c-paper { from { clip-path: circle(0 at var(--hub)); } }
-@keyframes c-wheel { 0%, 8% { transform: rotate(0); } 17%, 25% { transform: rotate(45deg); } 34%, 42% { transform: rotate(90deg); } 52%, 60% { transform: rotate(135deg); } 69%, 77% { transform: rotate(180deg); } 87%, to { transform: rotate(225deg); } }
-@keyframes c-spin { from { transform: rotate(225deg); } to { transform: rotate(585deg); } }
-@keyframes c-adapt { 0%, 6% { transform: scale(.4); } 13%, 19% { transform: scale(.5); } 26%, 32% { transform: scale(.6); } 39%, 44% { transform: scale(.7); } 51%, 57% { transform: scale(.8); } 64%, 74% { transform: scale(.88); animation-timing-function: cubic-bezier(.5, 0, .3, 1); } 84% { transform: scale(1.2); animation-timing-function: ease-in-out; } to { transform: none; } }
-@keyframes c-loom { to { transform: scale(1.07); } }
-@keyframes c-turn { from { rotate: -5deg; } to { rotate: 5deg; } }
-@keyframes c-wake { from { filter: contrast(1.25) brightness(.1); } 76% { filter: contrast(1.25) brightness(.8); } 86%, 90% { filter: contrast(1.25) brightness(.08); } }
+/* ── роял-флеш: чудовище стоит в черноте, как мраморная статуя, за ним большое литое колесо, такое же, как у него на голове.
+   Карты сидят на ободе: колесо проворачивается вместе с ними на --arc, и справа встаёт следующая. У каждого удара есть вес: колесо
+   отводится назад, дрожит в натяжении, срывается, бьёт в упор и отдаёт. Каждый удар тяжелее прошлого: дальше замах, сильнее толчок экрана,
+   ярче раскаляется колесо (.is-hot), от обода уходит кольцо (.c-toll), статуя рывком ближе. Пятый самый тяжёлый: колесо приносит туза,
+   статуя вспыхивает, из-за головы вылетает слово. Дальше почти половина сцены: всё стоит на виду.
+   Удары на 0.65, 1.45, 2.25, 3.05 и 4 с (это --word). Фазы расписаны в c-clicks, c-lurch, c-thuds, c-lag и в кадрах света, сдвигать их надо вместе с --t0, --step и --word.
+   Всё построено вокруг оси колеса --hx, --hy: она совпадает с короной на картинке (42.15% и 28.1%). Низ картинки обрезан, он за экраном или в тени ── */
+.c-royal { --bg: var(--black); --fg: #fdf6e6; --gold: #e3b657; --card: min(17vh, 7.6vw); --t0: .65s; --step: .8s; --word: 4s; --hx: 50vw; --hy: 36.5vh; --pic: min(96vh, 62vw); --r: min(43.5vh, 34vw); --arc: 22.5deg; --size: min(12.7vw, 28vh); --floor: 2.4vh; --shift: 17%; }
+.c-royal .c-shake { --jolt: .3; isolation: isolate; transform-origin: var(--hx) var(--hy); animation: c-thuds var(--word), c-quake .95s var(--word); }
+/* запас по краям: последний толчок сдвигает экран далеко */
+.c-royal .c-back { z-index: -4; inset: -16vmin; }
+.c-corona, .c-beams, .c-dial { position: absolute; z-index: -2; left: var(--hx); top: var(--hy); translate: -50% -50%; }
+/* слои закреплены: иначе, когда сияние оседает, браузер собирает экран заново и кадр замирает */
+.c-royal :is(.c-corona, .c-beams, .c-dial, .c-crown, .is-trail) { will-change: opacity, transform; }
+.c-corona { width: 180vh; height: 180vh; opacity: .8; background: radial-gradient(closest-side, rgb(238 180 80 / .55), rgb(112 68 16 / .17) 32%, transparent 72%); animation: c-pulse-gold var(--word), c-flare 1.1s var(--word) ease-out; }
+.c-beams { width: 150vmax; height: 150vmax; background: repeating-conic-gradient(transparent 0 5deg, rgb(255 222 150 / .5) 7deg, transparent 9deg 14deg), repeating-conic-gradient(transparent 0 8deg, rgb(255 222 150 / .5) 11deg, transparent 13deg 27deg); mask-image: radial-gradient(closest-side, #000 12%, transparent 98%); opacity: .3; animation: c-beams-on var(--word), c-beams .9s var(--word) ease-out, c-orbit 120s linear infinite; }
+.c-dial { width: calc(var(--r) * 2.353); height: calc(var(--r) * 2.353); opacity: .95; animation: c-clicks calc(var(--word) + .75s) both, c-forge var(--word), c-turn-on 110s calc(var(--word) + .75s) linear infinite; }
+/* след от колеса: отстаёт на пару кадров, поэтому виден только на рывке */
+.c-dial.is-trail { opacity: .4; animation: c-clicks calc(var(--word) + .75s) .034s both, cut-dim .3s var(--t0) backwards, c-turn-on 110s calc(var(--word) + .75s) linear infinite; }
+/* то же колесо добела: вспыхивает на ударе и остывает, но каждый раз не до конца */
+.c-dial.is-hot { opacity: .2; filter: brightness(1.75); animation: c-clicks calc(var(--word) + .75s) both, c-hot var(--word), c-cool 1.6s var(--word) ease-out, c-turn-on 110s calc(var(--word) + .75s) linear infinite; }
+.c-toll { --p: calc(.34 + var(--i) * .17); position: absolute; z-index: -2; left: var(--hx); top: var(--hy); width: calc(var(--r) * 2.1); translate: -50% -50%; opacity: 0; animation: c-toll calc(.5s + var(--i) * .08s) calc(var(--t0) + var(--i) * var(--step)) cubic-bezier(.1, .7, .4, 1) backwards; }
+.c-royal .c-box { left: calc(var(--hx) - var(--pic) * 1.7778 * .4215); top: calc(var(--hy) - var(--pic) * .281); bottom: auto; height: var(--pic); transform-origin: 42.15% 28.1%; animation: c-lurch var(--word), c-approach calc(var(--ms) - var(--word)) var(--word) ease-out; }
+/* тень под статуей лежит отдельно, чтобы не перерисовываться вместе с её рывками */
+.c-shade { position: absolute; inset: calc(var(--hy) + var(--pic) * .339) -6vw -6vh; background: linear-gradient(transparent, rgb(0 0 0 / .78) calc(var(--pic) * .28), #000 calc(var(--pic) * .37)); }
+.c-royal .c-art { transform-origin: 42.15% 28.1%; animation: c-idol var(--word), c-roar .75s var(--word) cubic-bezier(.12, .8, .2, 1); }
+.c-crown { position: absolute; left: 32.738%; top: 17.196%; width: 18.601%; height: 22.487%; transform-origin: 50.6% 48.5%; filter: drop-shadow(0 0 1.6vh rgb(255 196 84 / .75)); animation: c-pulse-gold var(--word), c-roar .75s var(--word) cubic-bezier(.12, .8, .2, 1); }
+.c-royal .c-text { z-index: auto; inset: 0; width: auto; display: block; }
+.c-royal strong { position: absolute; z-index: -1; left: 0; right: 0; top: 5vh; display: grid; grid-template-columns: 1fr auto 1fr; column-gap: .2em; filter: drop-shadow(0 .5vh 1.8vh rgb(0 0 0 / .9)); font-size: var(--size); line-height: .76; letter-spacing: -.035em; transform: none; animation: cut-dim .05s var(--word) backwards; }
+.c-royal strong b { padding-block: .03em; color: transparent; background: linear-gradient(transparent 52%, rgb(70 36 0 / .5)), linear-gradient(105deg, #a86f1c, #ffe8a6 14%, #fffdf3 25%, #dfa942 40%, #fff6d3 53%, #c98d2d 67%, #ffecb0 83%, #9d6718) 0 0 / 220% 100%; background-clip: text; animation: c-part-left .65s var(--word) cubic-bezier(.1, .8, .2, 1) backwards, c-foil 2.4s var(--word) cubic-bezier(.3, 0, .2, 1) backwards; }
+/* дефис стоит ровно над осью колеса, слова на равном расстоянии от него */
+.c-royal strong b:first-child { justify-self: end; }
+.c-royal strong b:nth-child(2) { animation-name: none, c-foil; }
+.c-royal strong b:nth-child(3) { justify-self: start; animation-name: c-part-right, c-foil; }
+.c-royal .c-cards { position: absolute; left: var(--hx); top: var(--hy); width: 0; height: 0; display: block; animation: c-clicks calc(var(--word) + .75s) both; }
+.c-royal .c-cards > div { position: absolute; left: 0; top: 0; transform-origin: 0 0; rotate: calc(var(--mid) * var(--arc) * -1); transform: translateY(var(--r)) translate(-50%, -50%); animation: none; }
+.c-royal .c-cards .card { --lean: calc(var(--mid) * var(--arc) * .5); rotate: var(--lean); box-shadow: 0 0 0 max(2px, calc(var(--card) * .022)) var(--gold), 0 1.4vh 3.4vh rgb(0 0 0 / .85); animation: c-stamp .36s calc(var(--t0) + var(--i) * var(--step) - .18s) backwards, c-lag calc(var(--word) + .75s); }
+/* туз садится вместе с последним ударом */
+.c-royal .c-cards > div:nth-child(5) .card { animation-delay: calc(var(--word) - .18s), 0s; }
+.c-royal .c-who { position: absolute; left: 50%; bottom: var(--floor); translate: -50% 0; font-size: clamp(14px, min(1.6vw, 3.1vh), 30px); animation: cut-dim .4s calc(var(--word) + .35s) backwards; filter: drop-shadow(0 0 .3em #000) drop-shadow(0 0 .5em #000); }
+.c-royal .c-who > div { box-shadow: 0 0 0 2px var(--gold); }
+.c-plumes { position: absolute; inset: 0; }
+.c-plumes i { --w: calc(4.6vmin * var(--s)); position: absolute; width: var(--w); height: calc(var(--w) * 2.267); opacity: 0; background: url('./art/combo/feathers.webp') calc(var(--kind) * 100% / 3) 0 / 400% 100%; animation: c-plume 3.6s calc(var(--word) + var(--late)) linear; }
+@keyframes c-turn-on { to { transform: rotate(360deg); } }
+@keyframes c-stamp { from { opacity: 0; transform: scale(2.9); animation-timing-function: cubic-bezier(.6, 0, 1, .6); } 22% { opacity: 1; } 50% { transform: scale(.92); } 70% { transform: scale(1.04); } }
+@keyframes c-clicks { 0% { rotate: -112.5deg; } 4.842% { rotate: -112.5deg; animation-timing-function: cubic-bezier(.35, 0, .45, 1); } 9.895% { rotate: -120deg; animation-timing-function: linear; } 10.421% { rotate: -119.65deg; animation-timing-function: linear; } 10.947% { rotate: -120.6deg; animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 13.684% { rotate: -85.8deg; animation-timing-function: ease-out; } 15.263% { rotate: -92.604deg; animation-timing-function: ease-in-out; } 17.263% { rotate: -88.908deg; animation-timing-function: ease-in-out; } 19.789% { rotate: -90deg; } 21.474% { rotate: -90deg; animation-timing-function: cubic-bezier(.35, 0, .45, 1); } 26.316% { rotate: -98.94deg; animation-timing-function: linear; } 27.053% { rotate: -98.527deg; animation-timing-function: linear; } 27.789% { rotate: -99.54deg; animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 30.526% { rotate: -62.58deg; animation-timing-function: ease-out; } 32.105% { rotate: -70.55deg; animation-timing-function: ease-in-out; } 34.105% { rotate: -66.221deg; animation-timing-function: ease-in-out; } 36.632% { rotate: -67.5deg; } 38.316% { rotate: -67.5deg; animation-timing-function: cubic-bezier(.35, 0, .45, 1); } 42.737% { rotate: -78.04deg; animation-timing-function: linear; } 43.684% { rotate: -77.557deg; animation-timing-function: linear; } 44.632% { rotate: -78.64deg; animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 47.368% { rotate: -39.28deg; animation-timing-function: ease-out; } 48.947% { rotate: -48.546deg; animation-timing-function: ease-in-out; } 50.947% { rotate: -43.513deg; animation-timing-function: ease-in-out; } 53.474% { rotate: -45deg; } 55.158% { rotate: -45deg; animation-timing-function: cubic-bezier(.35, 0, .45, 1); } 59.158% { rotate: -57.3deg; animation-timing-function: linear; } 60.316% { rotate: -56.74deg; animation-timing-function: linear; } 61.474% { rotate: -57.9deg; animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 64.211% { rotate: -15.9deg; animation-timing-function: ease-out; } 65.789% { rotate: -26.592deg; animation-timing-function: ease-in-out; } 67.789% { rotate: -20.784deg; animation-timing-function: ease-in-out; } 70.316% { rotate: -22.5deg; } 71.158% { rotate: -22.5deg; animation-timing-function: cubic-bezier(.35, 0, .45, 1); } 76.421% { rotate: -46deg; animation-timing-function: linear; } 77.347% { rotate: -45.168deg; animation-timing-function: linear; } 78.274% { rotate: -47.024deg; animation-timing-function: linear; } 79.2% { rotate: -44.784deg; animation-timing-function: linear; } 80.126% { rotate: -47.408deg; animation-timing-function: linear; } 81.053% { rotate: -49deg; animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 84.211% { rotate: 15deg; animation-timing-function: ease-out; } 86.526% { rotate: -9deg; animation-timing-function: ease-in-out; } 89.895% { rotate: 4.6deg; animation-timing-function: ease-in-out; } 93.684% { rotate: -1.8deg; animation-timing-function: ease-in-out; } 98.105% { rotate: 0deg; } 100% { rotate: 0deg; } }
+@keyframes c-lurch { 0% { transform: scale(.79); } 5.75% { transform: scale(.79); animation-timing-function: cubic-bezier(.35, 0, .45, 1); } 13% { transform: translateY(.4%) scale(.78); animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 16.25% { transform: translateY(-.45%) scale(.849); animation-timing-function: ease-out; } 18.75% { transform: translateY(.15%) scale(.826); animation-timing-function: ease-in-out; } 23.25% { transform: scale(.832); } 25.5% { transform: scale(.832); animation-timing-function: cubic-bezier(.35, 0, .45, 1); } 33% { transform: translateY(.544%) scale(.82); animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 36.25% { transform: translateY(-.612%) scale(.902); animation-timing-function: ease-out; } 38.75% { transform: translateY(.204%) scale(.87); animation-timing-function: ease-in-out; } 43.25% { transform: scale(.878); } 45.5% { transform: scale(.878); animation-timing-function: cubic-bezier(.35, 0, .45, 1); } 53% { transform: translateY(.704%) scale(.863); animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 56.25% { transform: translateY(-.792%) scale(.956); animation-timing-function: ease-out; } 58.75% { transform: translateY(.264%) scale(.914); animation-timing-function: ease-in-out; } 63.25% { transform: scale(.925); } 65.5% { transform: scale(.925); animation-timing-function: cubic-bezier(.35, 0, .45, 1); } 73% { transform: translateY(.88%) scale(.908); animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 76.25% { transform: translateY(-.99%) scale(1.008); animation-timing-function: ease-out; } 78.75% { transform: translateY(.33%) scale(.957); animation-timing-function: ease-in-out; } 83.25% { transform: scale(.97); } 84.5% { transform: scale(.97); animation-timing-function: cubic-bezier(.35, 0, .45, 1); } 96.25% { transform: translateY(2.6%) scale(.885); animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 100% { transform: scale(1.02); } }
+@keyframes c-thuds { 0% { transform: none; } 11.25% { transform: none; } 15.95% { transform: none; animation-timing-function: linear; } 16.25% { transform: translate(-.55vmin, 2.2vmin); animation-timing-function: ease-out; } 17.625% { transform: translate(.44vmin, -1.012vmin); animation-timing-function: ease-in-out; } 19.25% { transform: translate(-.264vmin, .528vmin); animation-timing-function: ease-in-out; } 21.25% { transform: translate(.11vmin, -.22vmin); animation-timing-function: ease-in-out; } 23.75% { transform: none; } 30.75% { transform: none; } 35.95% { transform: none; animation-timing-function: linear; } 36.25% { transform: translate(-.667vmin, 2.668vmin); animation-timing-function: ease-out; } 37.625% { transform: translate(.534vmin, -1.227vmin); animation-timing-function: ease-in-out; } 39.25% { transform: translate(-.32vmin, .64vmin); animation-timing-function: ease-in-out; } 41.25% { transform: translate(.133vmin, -.267vmin); animation-timing-function: ease-in-out; } 43.75% { transform: none; } 50.25% { transform: none; } 51.875% { transform: translate(.098vmin, -.049vmin); animation-timing-function: linear; } 55.95% { transform: none; animation-timing-function: linear; } 56.25% { transform: translate(-.797vmin, 3.188vmin); animation-timing-function: ease-out; } 57.625% { transform: translate(.638vmin, -1.466vmin); animation-timing-function: ease-in-out; } 59.25% { transform: translate(-.383vmin, .765vmin); animation-timing-function: ease-in-out; } 61.25% { transform: translate(.159vmin, -.319vmin); animation-timing-function: ease-in-out; } 63.75% { transform: none; } 69.75% { transform: none; } 71.625% { transform: translate(.147vmin, -.073vmin); animation-timing-function: linear; } 75.95% { transform: none; animation-timing-function: linear; } 76.25% { transform: translate(-.94vmin, 3.76vmin); animation-timing-function: ease-out; } 77.625% { transform: translate(.752vmin, -1.73vmin); animation-timing-function: ease-in-out; } 79.25% { transform: translate(-.451vmin, .902vmin); animation-timing-function: ease-in-out; } 81.25% { transform: translate(.188vmin, -.376vmin); animation-timing-function: ease-in-out; } 83.75% { transform: none; } 87.75% { transform: none; } 89.393% { transform: translate(.243vmin, -.121vmin); animation-timing-function: linear; } 90.536% { transform: translate(-.286vmin, .143vmin); animation-timing-function: linear; } 91.679% { transform: translate(.329vmin, -.164vmin); animation-timing-function: linear; } 92.821% { transform: translate(-.371vmin, .186vmin); animation-timing-function: linear; } 93.964% { transform: translate(.414vmin, -.207vmin); animation-timing-function: linear; } 95.107% { transform: translate(-.457vmin, .229vmin); animation-timing-function: linear; } 97.5% { transform: none; } 100% { transform: none; } }
+@keyframes c-lag { 0% { rotate: var(--lean); } 4.842% { rotate: var(--lean); animation-timing-function: cubic-bezier(.35, 0, .45, 1); } 11.368% { rotate: calc(var(--lean) - 6.5deg); animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 14.316% { rotate: calc(var(--lean) + 9deg); animation-timing-function: ease-in-out; } 16.211% { rotate: calc(var(--lean) - 5deg); animation-timing-function: ease-in-out; } 18.316% { rotate: calc(var(--lean) + 2deg); animation-timing-function: ease-in-out; } 20.632% { rotate: var(--lean); } 21.474% { rotate: var(--lean); animation-timing-function: cubic-bezier(.35, 0, .45, 1); } 28.211% { rotate: calc(var(--lean) - 7.4deg); animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 31.158% { rotate: calc(var(--lean) + 10.44deg); animation-timing-function: ease-in-out; } 33.053% { rotate: calc(var(--lean) - 5.72deg); animation-timing-function: ease-in-out; } 35.158% { rotate: calc(var(--lean) + 2.36deg); animation-timing-function: ease-in-out; } 37.474% { rotate: var(--lean); } 38.316% { rotate: var(--lean); animation-timing-function: cubic-bezier(.35, 0, .45, 1); } 45.053% { rotate: calc(var(--lean) - 8.4deg); animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 48% { rotate: calc(var(--lean) + 12.04deg); animation-timing-function: ease-in-out; } 49.895% { rotate: calc(var(--lean) - 6.52deg); animation-timing-function: ease-in-out; } 52% { rotate: calc(var(--lean) + 2.76deg); animation-timing-function: ease-in-out; } 54.316% { rotate: var(--lean); } 55.158% { rotate: var(--lean); animation-timing-function: cubic-bezier(.35, 0, .45, 1); } 61.895% { rotate: calc(var(--lean) - 9.5deg); animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 64.842% { rotate: calc(var(--lean) + 13.8deg); animation-timing-function: ease-in-out; } 66.737% { rotate: calc(var(--lean) - 7.4deg); animation-timing-function: ease-in-out; } 68.842% { rotate: calc(var(--lean) + 3.2deg); animation-timing-function: ease-in-out; } 71.158% { rotate: var(--lean); } 71.158% { rotate: var(--lean); animation-timing-function: cubic-bezier(.35, 0, .45, 1); } 81.474% { rotate: calc(var(--lean) - 14deg); animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 85.053% { rotate: calc(var(--lean) + 26deg); animation-timing-function: ease-in-out; } 87.789% { rotate: calc(var(--lean) - 13deg); animation-timing-function: ease-in-out; } 91.579% { rotate: calc(var(--lean) + 6deg); animation-timing-function: ease-in-out; } 95.789% { rotate: var(--lean); } 100% { rotate: var(--lean); } }
+@keyframes c-idol { 0% { filter: brightness(0); } 12.5% { filter: brightness(.03); } 15.5% { filter: brightness(.03); } 16.55% { filter: brightness(.32); } 26.75% { filter: brightness(.11); } 35.5% { filter: brightness(.11); } 36.55% { filter: brightness(.56); } 46.75% { filter: brightness(.23); } 55.5% { filter: brightness(.23); } 56.55% { filter: brightness(.84); } 66.75% { filter: brightness(.37); } 75.5% { filter: brightness(.37); } 76.55% { filter: brightness(1.12); } 86.75% { filter: brightness(.52); } 96.25% { filter: brightness(.6); } 100% { filter: brightness(.74); } }
+@keyframes c-pulse-gold { 0% { opacity: 0; } 12.5% { opacity: .07; } 15.5% { opacity: .07; } 16.55% { opacity: .5; } 26.75% { opacity: .23; } 35.5% { opacity: .23; } 36.55% { opacity: .72; } 46.75% { opacity: .41; } 55.5% { opacity: .41; } 56.55% { opacity: .9; } 66.75% { opacity: .59; } 75.5% { opacity: .59; } 76.55% { opacity: 1; } 86.75% { opacity: .77; } 96.25% { opacity: .88; } 100% { opacity: .92; } }
+@keyframes c-forge { 0% { opacity: 0; } 12.5% { opacity: .16; } 15.5% { opacity: .16; } 16.55% { opacity: .66; } 26.75% { opacity: .33; } 35.5% { opacity: .33; } 36.55% { opacity: .83; } 46.75% { opacity: .49; } 55.5% { opacity: .49; } 56.55% { opacity: .96; } 66.75% { opacity: .65; } 75.5% { opacity: .65; } 76.55% { opacity: 1; } 86.75% { opacity: .82; } 96.25% { opacity: .92; } 100% { opacity: .95; } }
+@keyframes c-quake { 0% { transform: translate(-2.4vmin, 10.5vmin) scale(1.11); } 5.263% { transform: translate(3vmin, -6.6vmin) scale(1.075); } 12.632% { transform: translate(-2.7vmin, 4.6vmin) scale(1.055); } 21.053% { transform: translate(2vmin, -3.1vmin) scale(1.036); } 31.579% { transform: translate(-1.4vmin, 2vmin) scale(1.022); } 44.211% { transform: translate(.9vmin, -1.2vmin) scale(1.012); } 60% { transform: translate(-.45vmin, .6vmin) scale(1.005); } 77.895% { transform: translate(.2vmin, -.25vmin) scale(1.002); } 100% { transform: none; } }
+@keyframes c-hot { 0% { opacity: .002; } 15.5% { opacity: .002; } 16.55% { opacity: .32; } 26.75% { opacity: .002; } 35.5% { opacity: .002; } 36.55% { opacity: .58; } 46.75% { opacity: .07; } 55.5% { opacity: .07; } 56.55% { opacity: .82; } 66.75% { opacity: .17; } 75.5% { opacity: .17; } 76.55% { opacity: 1; } 86.75% { opacity: .31; } 96.25% { opacity: .6; } 100% { opacity: 1; } }
+@keyframes c-beams-on { 0% { opacity: .002; } 15.5% { opacity: .002; } 16.55% { opacity: .08; } 26.75% { opacity: .002; } 35.5% { opacity: .002; } 36.55% { opacity: .22; } 46.75% { opacity: .03; } 55.5% { opacity: .03; } 56.55% { opacity: .44; } 66.75% { opacity: .1; } 75.5% { opacity: .1; } 76.55% { opacity: .7; } 86.75% { opacity: .2; } 96.25% { opacity: .32; } 100% { opacity: .34; } }
+@keyframes c-cool { from { opacity: 1; } }
+@keyframes c-toll { from { opacity: min(1, var(--p)); transform: scale(.92); } to { opacity: 0; transform: scale(calc(1.35 + var(--p) * 1.1)); } }
+@keyframes c-roar { from { transform: scale(1.26); filter: brightness(1.3); } }
+@keyframes c-flare { from { opacity: .12; } 8%, 22% { opacity: 1; } to { opacity: .8; } }
+@keyframes c-beams { from { opacity: .34; } 25% { opacity: .8; } }
+@keyframes c-plume { from { opacity: 0; transform: translate(0, -10vh) rotate(var(--turn)); } 10% { opacity: .95; } 30% { transform: translate(var(--sway), 6vh) rotate(calc(var(--turn) + 46deg)); } 62% { transform: translate(calc(var(--sway) * -.6), 26vh) rotate(calc(var(--turn) - 22deg)); } 88% { opacity: .9; } to { opacity: 0; transform: translate(calc(var(--sway) * .8), 50vh) rotate(calc(var(--turn) + 40deg)); } }
 @keyframes c-slam-shake { 0% { transform: translate(0, 24px); } 18% { transform: translate(-17px, -14px); } 36% { transform: translate(13px, 9px); } 54% { transform: translate(-8px, -7px); } 76% { transform: translate(5px, 4px); } }
+.room.is-choosing .c-royal { --hy: 30vh; --r: min(39vh, 34vw); --floor: 84px; }
+@media (orientation: portrait) {
+  .combo.c-royal { --hy: 41vh; --pic: 74vh; --r: min(53vw, 31vh); --card: min(12.5vh, 22.5vw); --size: min(24vw, 13.5vh); --floor: 9vh; --shift: 9%; }
+  .combo.c-royal .c-box { left: calc(var(--hx) - var(--pic) * 1.7778 * .4215); top: calc(var(--hy) - var(--pic) * .281); bottom: auto; height: var(--pic); translate: none; }
+  .combo.c-royal .c-text { inset: 0; width: auto; height: auto; }
+  .combo.c-royal strong { left: 0; right: 0; top: 4vh; display: block; font-size: var(--size); line-height: .8; }
+  .c-royal strong b:nth-child(n) { display: inline-block; justify-self: auto; }
+  .combo.c-royal strong b:nth-child(3) { display: block; }
+  .c-corona { width: 128vh; height: 128vh; }
+  .room.is-choosing .c-royal { --hy: 39vh; --r: min(53vw, 31vh); --floor: 176px; }
+}
 
 /* ── телефон: картинка снизу, надпись и карты сверху ── */
 @media (max-width: 699px) and (orientation: portrait) {
@@ -328,51 +867,36 @@
   .combo .c-box { left: 50%; right: auto; bottom: -2vh; translate: -50% 0; height: min(60vh, calc(122vw / var(--ar))); }
   .combo .c-text { inset: 0 3vw auto; width: auto; height: 42vh; gap: 2vh; }
   .combo strong { font-size: min(calc(106vw / var(--letters)), 15vh); }
-  /* у этих картинок обрезан и верх: его закрывает плашка с надписью */
-  .c-set-boys .c-text::before, .c-full .c-text::before, .c-flush-red .c-text::before { content: ''; position: absolute; z-index: -1; inset: -40px -40px 0; background: var(--bg); border: 0; border-bottom: 1vh solid var(--fg); }
-  .c-set-boys .c-text::before { background: #f7f5f0; transform: skewY(-3deg); }
-  .c-think { left: -50%; top: -3%; gap: 1vh; padding: 1.7vh 1.9vh; }
-  .c-think i { width: 1.4vh; height: 1.4vh; }
-  .combo.c-pair-girls .c-box { bottom: -5vh; }
-  .c-pair-devils .c-box { height: min(58vh, calc(96vw / var(--ar))); }
-  .combo.c-set-girls .c-box { left: auto; right: -3vw; translate: none; height: 57vh; }
-  .c-pane { left: 0; top: 42vh; width: auto; }
-  .c-pane .c-art { left: -2%; width: 104%; top: -1vh; }
-  .c-garland i { right: auto; left: calc(var(--i) * 9.2vw - 2vw); top: 40.6vh; }
-  .combo.c-set-xmas .c-text { padding-top: 2vh; gap: 1.4vh; }
-  .c-set-xmas .c-cards > div:nth-child(2) { top: 2vh; }
-  .c-set-xmas strong { margin-top: 1vh; font-size: 12vh; }
-  .c-straight { --pic: min(62vh, 147vw); --rise: 1.3vh; --launch: 88vh; --card: min(13vh, 21vw); }
-  .combo.c-straight .c-box { left: -1.5vw; bottom: -3vh; translate: none; height: var(--pic); }
-  .combo.c-straight .c-text { width: auto; }
-  .combo.c-straight strong { font-size: min(25vw, 14vh); }
-  .c-burst.is-willow { left: 50vw; top: 24vh; width: 160vw; }
-  .combo.c-flush-red .c-box { left: auto; right: -9vw; translate: none; height: 62vh; }
-  .combo.c-flush-red .c-text { bottom: auto; }
-  .c-sun { left: 50vw; top: 46vh; width: 90vw; height: 90vw; margin-left: -45vw; }
-  .c-full { --pic: 62vh; --mid-x: 50vw; --top: 41.5vh; --eye: 69vh; --bars: 12vw; }
-  .combo.c-full .c-box { left: calc(var(--pic) * -.036 - 1.3vh); top: 0; bottom: auto; translate: none; height: var(--pic); }
-  .combo.c-full strong { font-size: min(calc(106vw / var(--letters)), 11vh); }
-  .c-wheel { width: 112vw; height: 112vw; margin: -56vw; }
-  .c-ticks i { width: 80vw; height: 80vw; margin: -40vw; }
-  .c-royal { --hub: 40% 77%; }
-  .c-embers { inset: 0 -40vw 0 0; }
-  .c-beam { height: 62vh; }
-  .c-rings i { width: 60vh; height: 60vh; margin: -30vh; }
-  .c-half { clip-path: polygon(0 0, 100% 0, 100% 30%, 0 37%); }
-  .c-half.is-b { clip-path: polygon(0 62%, 100% 56%, 100% 100%, 0 100%); }
-  .combo.c-two-pair .c-half .c-box { left: 50%; right: auto; bottom: 62vh; height: min(36vh, calc(100vw / var(--ar))); }
-  .combo.c-two-pair .c-half.is-b .c-box { bottom: -3vh; }
-  .combo.c-two-pair .c-text { inset: 31vh -5vw auto; height: 32vh; padding: 0 8vw; grid-auto-flow: row; gap: 1.4vh; rotate: -4deg; }
-  .combo.c-two-pair strong { font-size: min(13vw, 9vh); }
-  .c-two-pair { --card: min(10vh, 18vw); }
-  .c-two-pair strong b { display: inline; }
-  .c-two-pair strong b + b { margin-left: .25em; }
-  .c-quads-four { --cut: 40vh; --h: min(60vh, 78vw); }
-  .combo.c-quads-four .c-box { top: 40vh; bottom: 0; height: auto; }
+  .c-full { --wide: 114vh; --card: min(11vh, 16.4vw); --size: min(25.4vw, 14vh); --floor: 13vh; }
+  .room.is-choosing .c-full { --floor: 176px; }
+  .combo.c-full .c-box { left: calc(50vw - var(--wide) * .335); top: 12vh; translate: none; height: auto; mask-image: linear-gradient(transparent, #000 15%); }
+  .c-whirl { left: 50vw; top: 40vh; }
+  .c-bed i { --w: calc(25vh * var(--s)); }
+  .c-bed:not(.is-near) i { --w: calc(30vh * var(--s)); }
+  .c-mist { width: 620vw; height: 34vh; background-size: 310vw 100%; }
+  .combo.c-full .c-text { inset: 0; width: auto; height: auto; display: block; }
+  .combo.c-full strong { flex-direction: column; align-items: center; font-size: var(--size); line-height: 1; }
+  .c-full strong b:nth-child(2) { margin-top: -.16em; }
+  .c-full .c-cards { left: 3.5vw; right: 3.5vw; top: 5vh; gap: 1.4vw; }
+  .c-full .c-cards > .is-pair { translate: 0 1vh; }
+  .c-full .c-who { bottom: calc(var(--floor) + var(--size) * 1.79 + 1.2vh); }
+  .c-straight-flush { --pic: min(92vw, 52vh); --card: min(12vh, 19vw); --reach: 50vw; }
+  .combo.c-straight-flush .c-box { left: auto; right: -1.5vw; bottom: -2vh; translate: none; height: var(--pic); }
+  .combo.c-straight-flush .c-text { inset: 0 3vw auto; width: auto; height: 50vh; display: grid; gap: 4vh; }
+  .combo.c-straight-flush strong { font-size: min(17vw, 10vh); text-align: center; }
+  .c-straight-flush strong, .c-straight-flush .c-cards, .c-straight-flush .c-who { position: static; }
+  .c-quads-lounge { --pic: min(46vh, 82vw); --card: min(13vh, 24vw); }
+  .combo.c-quads-lounge .c-box { left: 48%; bottom: 1vh; height: var(--pic); }
+  .combo.c-quads-lounge .c-text { inset: 5vh 3vw auto; height: 44vh; display: grid; }
+  .c-quads-lounge strong, .c-quads-lounge .c-cards, .c-quads-lounge .c-who { position: static; translate: none; }
+  .combo.c-quads-lounge strong { font-size: min(30vw, 19vh); }
+  .c-lamps i { width: 90vw; margin-left: -45vw; }
+  .c-haze i { width: 150vw; }
+  .c-quads-lounge .c-cards > div:nth-child(3) { margin-left: 0; }
+  .c-fan { bottom: 34vh; width: 200vw; height: 100vw; margin-left: -100vw; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .combo *, .combo *::before, .combo *::after { animation: none !important; }
-  .c-petals, .c-gale, .c-rocks, .c-snow, .c-embers, .c-glitter, .c-burst.is-willow { display: none; }
+  .c-motes, .c-glitter { display: none; }
 }

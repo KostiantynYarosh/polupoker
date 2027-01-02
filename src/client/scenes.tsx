@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { COMBO_LEAD_MS, COMBO_MS, CUTIN_MS, CUTIN_QUEUE, type Card, type SeatView, type TableView } from '../shared/types';
+import { COMBO_LEAD_MS, COMBO_WAIT_FROM, comboMs, CUTIN_MS, CUTIN_QUEUE, type Card, type SeatView, type TableView } from '../shared/types';
 import { Blast, Overload } from './blast';
 import { comboCards, kickers, wonBy } from './hands';
 import { Suit } from './icons';
@@ -9,8 +9,6 @@ import { Glitch, MoneyRain, SlotSum } from './jackpot';
 
 type Scene = { id: number; seat: SeatView } & ({ kind: 'allin' } | { kind: 'combo'; rank: number; kicker: boolean; cards: Card[]; names: string; handNo: number } | { kind: 'win'; quick: boolean });
 const LEAVE_MS = 200;
-/** Сцена для рук слабее сета. Короткая: сервер её не ждёт, она помещается в обычную паузу после вскрытия */
-export const WEAK_MS = 2400;
 // куш укладывается в паузу после раздачи: 6,5 с после вскрытия, 3,5 с, если все сбросили
 const WIN_LEAD_MS = 200, WIN_MS = 6100, WIN_QUICK_MS = 3300;
 /** Когда бьёт катана, мс от начала сцены */
@@ -54,7 +52,7 @@ function newScenes(was: TableView, view: TableView, start: Start | null): Scene[
     // слабая рука и куш вместе в паузу не влезают: показываем куш
     const by = top && wonBy(top, view.seats, view.board);
     // комбинация целиком на столе: она есть у всех, поэтому вместо неё сцена про кикер. Если и кикеры со стола, показывать нечего
-    if (top && by !== 'board' && (COMBO_MS[top.handRank!] || !lucky)) {
+    if (top && by !== 'board' && (top.handRank! >= COMBO_WAIT_FROM || !lucky)) {
       const kicker = by !== 'hand', level = (s: SeatView) => s.handName + (kicker ? kickers(s, view.board).map((c) => c[0]).join('') : '');
       out.push({ id: ++sceneId, kind: 'combo', seat: top, rank: kicker ? 0 : top.handRank!, kicker, cards: kicker ? [by] : comboCards(top, view.board), handNo: view.handNo, names: list.format(winners.filter((s) => level(s) === level(top)).map((s) => s.name)) });
     }
@@ -63,7 +61,8 @@ function newScenes(was: TableView, view: TableView, start: Start | null): Scene[
   return out;
 }
 
-export function useScene(view: TableView): { scene: Scene | null; leaving: boolean } {
+/** scene: что сейчас на экране. next: та же сцена, но отдаётся раньше, уже на паузе перед показом */
+export function useScene(view: TableView): { scene: Scene | null; next: Scene | null; leaving: boolean } {
   const prev = useRef<TableView | null>(null);
   const start = useRef<Start | null>(null);
   const [queue, setQueue] = useState<Scene[]>([]);
@@ -77,16 +76,16 @@ export function useScene(view: TableView): { scene: Scene | null; leaving: boole
     const add = was && was !== view ? newScenes(was, view, start.current) : [];
     if (add.length) setQueue((q) => add.reduce((all, s) => (s.kind === 'allin' && all.length >= CUTIN_QUEUE ? all : [...all, s]), q));
   }, [view]);
-  const scene = queue[0] ?? null;
+  const next = queue[0] ?? null;
   useEffect(() => {
-    if (!scene) return;
-    const [lead, ms] = scene.kind === 'allin' ? [0, CUTIN_MS] : scene.kind === 'win' ? [WIN_LEAD_MS, scene.quick ? WIN_QUICK_MS : WIN_MS] : [COMBO_LEAD_MS, COMBO_MS[scene.rank] ?? WEAK_MS];
-    const on = setTimeout(() => setShown(scene.id), lead);
+    if (!next) return;
+    const [lead, ms] = next.kind === 'allin' ? [0, CUTIN_MS] : next.kind === 'win' ? [WIN_LEAD_MS, next.quick ? WIN_QUICK_MS : WIN_MS] : [COMBO_LEAD_MS, comboMs(next.rank, next.handNo)];
+    const on = setTimeout(() => setShown(next.id), lead);
     const out = setTimeout(() => setLeaving(true), lead + ms - LEAVE_MS);
     const end = setTimeout(() => { setLeaving(false); setQueue((q) => q.slice(1)); }, lead + ms);
     return () => { clearTimeout(on); clearTimeout(out); clearTimeout(end); };
-  }, [scene?.id]);
-  return { scene: scene && (scene.kind === 'allin' || shown === scene.id) ? scene : null, leaving };
+  }, [next?.id]);
+  return { scene: next && (next.kind === 'allin' || shown === next.id) ? next : null, next, leaving };
 }
 
 export const random = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
